@@ -129,3 +129,8 @@ Development of this project was assisted by **GPT-6.3 Astra**.
 See the [third-party notices](THIRD_PARTY_NOTICES.md) for citation details
 and the openpilot license. The [repository guide](docs/repository.md)
 lists the files that stay local.
+
+## License
+
+Apex is released under the [MIT License](LICENSE). BeamNG.tech and the
+model weights are distributed separately under their own terms.
