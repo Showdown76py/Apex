@@ -370,7 +370,10 @@ class Tracker:
         self.visual_mix = None
         intervention = None
         if self.model_path:
-            lat = self._model_lateral(pose, local, near, v, lat, road, left_traffic)
+            # A confirmed lane change temporarily has no single lane centre.
+            lat = self._model_lateral(
+                pose, local, near, v, lat, () if changing_lane else road, left_traffic
+            )
         if self.path_feedback:
             lat, cap, intervention = self._path_feedback(
                 pose,

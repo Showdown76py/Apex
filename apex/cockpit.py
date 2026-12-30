@@ -166,6 +166,13 @@ def adjacent_lane(nav, pose, plan, side, left_traffic=False):
     return bool(width > 0.0 and side * (outer - offset) > width * 0.5)
 
 
+def lane_change_finished(elapsed, probs):
+    """Same completion window as openpilot's DesireHelper."""
+    return elapsed >= 10.0 or (
+        elapsed >= 0.5 and len(probs) > 4 and probs[3] + probs[4] < 0.02
+    )
+
+
 class Indicators:
     """Lamps and requests are distinct. A lit lamp never feeds back into policy."""
 
@@ -202,9 +209,9 @@ class Indicators:
             self.notice = "Clignotant seul · voie voisine non confirmée"
 
     def request(self, sup, pose, code, key):
-        """One user-initiated laneChange pulse, never a steering setpoint."""
+        """Keep the request until completion. Springbok pulses once per key."""
         if self.pending:
-            side, stamp, serial = self.pending
+            side, stamp, _ = self.pending
             self.pending = None
             if (
                 not code
@@ -216,11 +223,14 @@ class Indicators:
                 and adjacent_lane(sup.nav, pose, sup.plan, side, sup.left_traffic)
             ):
                 self.change = (side, pose.t)
-                return DESIRES.index("laneChangeLeft" if side == 1 else "laneChangeRight"), (
-                    "touch",
-                    serial,
-                )
-            self.notice = "Clignotant seul · manœuvre indisponible"
+            else:
+                self.notice = "Clignotant seul · manœuvre indisponible"
+        if self.change and not code and sup.planning:
+            side, _ = self.change
+            return DESIRES.index("laneChangeLeft" if side == 1 else "laneChangeRight"), (
+                "touch",
+                self.serial,
+            )
         return code, key
 
     def automatic(self, sup, pose, details):
@@ -270,17 +280,9 @@ class Indicators:
                 self.change = self.pending = None
                 self.suppressed = desired
             elif self.change:
-                # Same probability and completion window as openpilot's
-                # DesireHelper. This only cancels the lamps, never adds torque.
-                side, start = self.change
+                _, start = self.change
                 probs = details.get("desire_state", ())
-                elapsed = pose.t - start
-                if (
-                    elapsed >= 10.0
-                    or elapsed >= 0.5
-                    and len(probs) > 4
-                    and probs[3] + probs[4] < 0.02
-                ):
+                if lane_change_finished(pose.t - start, probs):
                     self.select(0, sensor, pose, sup, beam)
                     self.suppressed = desired
             return

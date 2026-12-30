@@ -4,6 +4,7 @@ Distances are in metres. In the vehicle frame x points ahead, y points
 left, and curvature is positive for a left turn.
 """
 
+from itertools import pairwise, tee
 from math import hypot, sqrt
 from typing import TYPE_CHECKING, Iterable
 
@@ -141,6 +142,31 @@ def _lane_fit(edge: "Section", normal, point, left_traffic):
     return centre, clearance
 
 
+def _bend_support(pose, road, visual, reach, wheelbase):
+    """How much of the front axle preview overlaps a bend in the requested direction?"""
+    support = 0.0
+    along = None
+    for entry, exit_road in pairwise(road):
+        if along is None:
+            along = float((entry.start - pose.pos[:2]) @ entry.direction)
+        along += entry.length
+        if along > reach + wheelbase + max(entry.radius, exit_road.radius):
+            break
+        if along <= 0.0:
+            continue
+        sine = float(left_normal(entry.direction) @ exit_road.direction)
+        if sine * visual <= 0.0:
+            continue
+        gap = exit_road.start - (entry.start + entry.length * entry.direction)
+        if np.linalg.norm(gap) > entry.radius + exit_road.radius:
+            break
+        # A straight lane stops being a reliable reference at the near
+        # edge of the crossing. Fade over the length of the preview.
+        overlap = (wheelbase + reach + exit_road.radius - along) / reach
+        support = max(support, sine * sine * min(1.0, overlap))
+    return support
+
+
 def route_fit(
     pose: Pose,
     road: Iterable["Section"],
@@ -155,6 +181,9 @@ def route_fit(
     Compare the two arcs over a band one wheelbase wide in travel order.
     If no forward section overlaps the band, there is no map correction.
     """
+    preview = distance is not None
+    if preview:
+        road, bends = tee(road)
     if distance is None:
         distance = hypot(2.0 * wheelbase, PREVIEW_SECONDS * max(0.0, pose.speed))
     # Integrate in squared chord length q, where a tangent arc has y=k*q/2.
@@ -207,7 +236,13 @@ def route_fit(
     coverage = min(1.0, total / (high - low))
     # Scale the Cauchy weight by the fraction of the band the map covers.
     weight = 1.0 - coverage * error**2 / (space**2 + error**2) if error else 1.0
-    return 2.0 * sum_y / sum_q, weight, error
+    reference = 2.0 * sum_y / sum_q
+    if preview and visual * (visual - reference) > 0.0 and weight < 1.0:
+        support = _bend_support(pose, bends, visual, sqrt(high), wheelbase)
+        # Only give back steering already requested by the model. A tiny
+        # request mustn't switch off a large centering correction.
+        weight += support * min(1.0 - weight, abs(visual / (visual - reference)))
+    return reference, weight, error
 
 
 def visual_weight(pose, world, sections, wheelbase, action_k, path_k, left_traffic=False):

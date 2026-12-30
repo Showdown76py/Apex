@@ -128,6 +128,29 @@ def test_direct_steering_keeps_the_action_when_the_path_bends_early(side):
 
 
 @pytest.mark.parametrize("side", [-1, 1])
+def test_requested_lane_change_releases_and_restores_map_centering(side):
+    from apex.control import Plan, Tracker
+    from apex.spring import T
+    from apex.types import Prediction
+
+    p = pose(speed=20.0)
+    xyz = np.column_stack((p.speed * T, T * 0, T * 0))
+    pred = Prediction(xyz, action=(-side * 0.5, 0.0), details=dict(speed=[p.speed] * len(T)))
+    tracker = Tracker(model_path=True, lateral_source="action", route_fit_enabled=True)
+    lane = road((0, -side * 1.0), radius=1.75, length=100.0)
+    for changing in (False, True, False):
+        # Give the jerk limiter time to unwind the previous steering request.
+        for _ in range(20):
+            tracker.update(p, Plan(p, pred), 0.02, 0.2, road=[lane], changing_lane=changing)
+        mix = tracker.visual_mix
+        assert ("map_k" in mix) != changing
+        if changing:
+            assert side * tracker.curvature > 0
+        else:
+            assert side * mix["combined_k"] < 0
+
+
+@pytest.mark.parametrize("side", [-1, 1])
 def test_action_map_correction_waits_for_the_bend_to_reach_the_preview(side):
     from apex.control import Tracker
     from apex.trajectory import preview_distance
@@ -145,6 +168,33 @@ def test_action_map_correction_waits_for_the_bend_to_reach_the_preview(side):
     assert request(p) == pytest.approx(0.0)
     assert side * request(pose(x=base)) < 0.0
     assert side * request(pose(speed=2 * p.speed)) < 0.0
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_bend_relaxes_centering_only_for_a_matching_visual_request(side):
+    from apex.trajectory import preview_distance, route_fit
+
+    p = pose(speed=2.5)
+    base = 2.7
+    distance = preview_distance(p.speed, base)
+    offset = -side * 0.5
+
+    def fitted(length, turn, visual=side * 0.07, split=False):
+        edges = [road((0, offset), length=length)]
+        if split:
+            edges = [road((0, offset), length=2), road((2, offset), length=length - 2)]
+        edges.append(road((length, offset), turn))
+        k, weight, _ = route_fit(p, iter(edges), visual, base, distance=distance)
+        return side * (k + weight * (visual - k))
+
+    bend = side * math.pi / 2
+    straight = fitted(7, 0)
+    assert fitted(7, -bend) == pytest.approx(straight)
+    assert fitted(20, bend) == pytest.approx(straight)
+    assert straight < fitted(9, bend) < fitted(7, bend) <= 0.07
+    assert fitted(7, bend, split=True) == pytest.approx(fitted(7, bend))
+    assert fitted(7, bend, 0) == pytest.approx(fitted(7, 0, 0))
+    assert fitted(7, bend, side * 1e-8) == pytest.approx(fitted(7, bend, 0), abs=1e-7)
 
 
 def test_static_fit_is_continuous_across_subdivisions_and_respects_visual_agreement():

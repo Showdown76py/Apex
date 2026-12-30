@@ -38,13 +38,25 @@ See the [third-party notices](../THIRD_PARTY_NOTICES.md).
 3. [Compare the arc with the route](../apex/trajectory.py).
    `route_fit_enabled` allows a correction based on lane centres and
    clearance. For direct steering the comparison uses the same preview
-   distance as the path fit, based on speed and one wheelbase. The more
-   the predicted arc deviates from the lane, the
+   distance as the path fit, based on speed and one wheelbase. When
+   the front axle preview reaches a bend in the requested direction,
+   the tracker gradually relaxes the incoming lane's centering correction.
+   The amount depends on road width, overlap and the change in heading.
+   This can restore steering the model requested, but can't initiate a turn.
+   The more the predicted arc deviates from the lane, the
    more weight a well-covered map section can receive. With no matching
    road section ahead, the visual estimate stands.
 4. The tracker applies steering limits and converts curvature to a
    steering command using wheelbase and speed-dependent steering lock.
    The [physical G29](beam.md) has its own tracking and calibration.
+
+During a confirmed lane change, Apex suspends map centering so it
+doesn't steer back into the original lane. The cockpit holds the request
+through the manoeuvre and Springbok receives a single pulse per request.
+The [completion check](../apex/cockpit.py) follows openpilot's
+[DesireHelper](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/desire_helper.py).
+The simulator has no blind spot check in this mode. The driver still
+needs to check the adjacent lane.
 
 For a steering discrepancy, inspect `visual_mix`. The fields `action_k`
 and `path_k` give the two curvature estimates. A `path_weight` of zero

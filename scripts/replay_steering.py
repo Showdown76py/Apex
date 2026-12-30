@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from apex.cockpit import lane_change_finished
 from apex.control import Plan, Rejected, Tracker
 from apex.guidance import RouteIntent
 from apex.navigation import Navigator, RoadMap
@@ -50,6 +51,7 @@ def replay(folder, end, lock=None, *, tracker_overrides=None):
         raise ValueError("Invalid steering lock")
     last_map = -np.inf
     first = last = plan = destination = None
+    changing = None
     for row in drive_events(folder / "drive.jsonl", complete_only=True):
         if row["event"] == "config":
             cfg = row["config"]
@@ -87,15 +89,23 @@ def replay(folder, end, lock=None, *, tracker_overrides=None):
             if cfg.get("steering_deg_s"):
                 tracker.rate = cfg["steering_deg_s"] / lock
         elif row["event"] == "interruption":
+            changing = None
             last_map, last, plan = -np.inf, None, None
             intent = RouteIntent(cfg)
         elif row["event"] == "destination":
             destination = int(row["value"])
         elif row["event"] == "plan" and row["accepted"]:
             plan = recorded_plan(row)
+            if plan.details.get("pulse") in (3, 4):
+                changing = plan.t
         elif row["event"] == "tick":
             sensor = SimpleNamespace(**row["sensor"])
             pose = Pose.from_sensor(sensor)
+            if changing is not None:
+                probs = plan.details.get("desire_state", ())
+                elapsed = pose.t - changing
+                if row["mode"] != "Autonome" or lane_change_finished(elapsed, probs):
+                    changing = None
             if first is None:
                 first = pose.t
             t = pose.t - first
@@ -136,6 +146,7 @@ def replay(folder, end, lock=None, *, tracker_overrides=None):
                     corridor=corridor,
                     previous_junction=previous,
                     left_traffic=left,
+                    changing_lane=changing is not None,
                 )
             except Rejected:
                 last = None

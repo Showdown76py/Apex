@@ -131,10 +131,11 @@ def test_requested_lane_needs_map_and_image_and_only_one_pulse():
     b = Indicators()
     b.select(1, s, pose, sup, beam)
     assert b.request(sup, pose, 0, None) == (3, ("touch", 1))
-    assert b.request(sup, pose, 0, None) == (0, None)
+    assert b.request(sup, pose, 0, None) == (3, ("touch", 1))
     s.indicators = 1
     b.update(sup, s, Pose(10.7, pose.pos, pose.rotation, 14.0), beam)
     assert b.manual == 0
+    assert b.request(sup, pose, 0, None) == (0, None)
     beam.indicate.assert_called_with(0)
     s.indicators = 0
     sup.plan.details["probs"][0] = 0.01
