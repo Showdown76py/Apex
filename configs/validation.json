@@ -1,0 +1,5 @@
+[
+  {"label":"18 · Carrefour depuis l’arrêt", "destination_xy":[900.25,-227.95], "seconds":18},
+  {"label":"19 · Traversée du carrefour", "destination_xy":[907.1,-185.8], "seconds":22},
+  {"label":"20 · Commandes interpolées", "destination_xy":[911.5,-247.5], "seconds":13, "interpolate":true}
+]

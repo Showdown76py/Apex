@@ -1,0 +1,2430 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Apex | Conduite</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        --ink: #191c22;
+        --dim: #535e6c;
+        --blue: #125dce;
+        --line: #dce1e8;
+        --warn: #ac3424;
+        --soft: #eef1f5;
+        accent-color: var(--blue);
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font:
+          15px/1.4 'Segoe UI',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        background: white;
+      }
+      button,
+      input,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a {
+        cursor: pointer;
+        background: var(--soft);
+        border: 0;
+        text-decoration: none;
+        padding: 9px 16px;
+        min-height: 44px;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: background 0.16s;
+        touch-action: manipulation;
+      }
+      button:enabled:hover,
+      a:hover {
+        background: #e2e7ee;
+      }
+      button:enabled:active,
+      a:active {
+        filter: brightness(0.91);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      input {
+        min-width: 60px;
+        flex: 1;
+        padding: 10px 14px;
+        border: 1px solid #838f9e;
+        border-radius: 8px;
+      }
+      input[type='range'] {
+        min-height: 44px;
+      }
+      :focus-visible,
+      .stick:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      figure button:focus-visible {
+        outline-color: white;
+      }
+      ::selection {
+        color: white;
+        background: var(--blue);
+      }
+      small,
+      .muted,
+      aside,
+      label,
+      footer {
+        font-size: 14px;
+        color: var(--dim);
+      }
+      b,
+      strong,
+      h1,
+      h2 {
+        font-weight: 600;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      svg {
+        display: block;
+      }
+      header,
+      .row,
+      form,
+      .tabs,
+      .nav,
+      .driveTitle,
+      .wheelBox,
+      .control,
+      summary,
+      .option,
+      a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        min-height: 64px;
+        flex-wrap: wrap;
+        padding: 0 3vw;
+        border-bottom: 1px solid var(--line);
+      }
+      .mark {
+        font-size: 18px;
+        font-weight: 750;
+        letter-spacing: 5px;
+      }
+      .push {
+        margin-left: auto;
+      }
+      header a,
+      header button {
+        background: transparent;
+        padding: 8px 13px;
+        font-size: 14px;
+      }
+      #exit {
+        color: var(--dim);
+      }
+      #exitConfirm {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-left: auto;
+      }
+      #confirmExit {
+        background: var(--warn);
+        color: white;
+      }
+      #keepDriving {
+        background: var(--soft);
+      }
+      header:has(#exitConfirm:not([hidden])) :is(#source, #network, #replayLink, #exit) {
+        display: none;
+      }
+      #alert {
+        color: var(--warn);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #alert:empty {
+        display: none;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 41fr) minmax(0, 59fr);
+        min-height: calc(100svh - 115px);
+      }
+      .drive {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        isolation: isolate;
+        background: linear-gradient(180deg, #f9fafb, #f4f6f9 33%, #e5e9ef 66%, #f7f8fa 94%);
+        min-height: 565px;
+        border-right: 1px solid var(--line);
+      }
+      #apexCar {
+        display: none;
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: -1;
+        pointer-events: none;
+        overflow: visible;
+      }
+      #apexCar.braking #highStop {
+        fill: #ff3030;
+      }
+      #apexCar.braking #tailPair {
+        color: #ff4848;
+        filter: drop-shadow(0 1px 5px #ff001c9c);
+      }
+      #turnLeft,
+      #turnRight {
+        stroke: #fff1b7;
+        stroke-width: 1.6;
+        filter: drop-shadow(0 1px 7px #ff9800);
+      }
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+      }
+      .cluster {
+        display: grid;
+        grid-template-columns: 1fr 1.65fr 1fr;
+        grid-template-rows: auto 24px;
+        width: min(88%, 440px);
+        text-align: center;
+        align-items: center;
+        margin-top: clamp(22px, 4vh, 58px);
+      }
+      #speed {
+        font-size: 6rem;
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        padding-right: 0.04em;
+      }
+      #limit {
+        display: grid;
+        place-items: center;
+        margin: auto;
+        width: 54px;
+        height: 54px;
+        background: #fff;
+        border: 4px solid #d94842;
+        color: #1c1c1d;
+        font-size: 23px;
+        border-radius: 50%;
+        font-weight: 650;
+      }
+      #pilot {
+        margin: 0 auto 6px;
+        color: #717b88;
+        width: 50px;
+        height: 50px;
+      }
+      .auto #pilot,
+      .auto #mode {
+        color: var(--blue);
+      }
+      #mode {
+        font-size: 1.75rem;
+        line-height: 1.15;
+        letter-spacing: -0.4px;
+      }
+      .controls {
+        width: 100%;
+        padding: 16px 7% 26px;
+        background: linear-gradient(transparent, #f7f8fadb 24%, #f7f8fa 50%);
+        text-align: center;
+      }
+      #status {
+        min-height: 44px;
+        padding: 6px 0 12px;
+        color: #48505b;
+        text-wrap: balance;
+      }
+      .control {
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .control button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 52px;
+        font-size: 17px;
+        flex: 1 1 auto;
+        max-width: 385px;
+      }
+      #go,
+      #resumeHold {
+        background: var(--blue);
+        color: white;
+      }
+      #go:enabled:hover,
+      #resumeHold:enabled:hover {
+        background: #104da9;
+      }
+      .control:has(button:not([hidden]) ~ button:not([hidden])) button {
+        padding-inline: 6px;
+        flex: 1 1 0;
+        line-height: 1.2;
+        font-size: 15px;
+      }
+      .control #resumeHold {
+        flex-grow: 0.62;
+      }
+      .control:has(button:not([hidden]) ~ button:not([hidden])) kbd {
+        display: none;
+      }
+      #cancel,
+      #manualStart {
+        background: #262a30;
+        color: white;
+      }
+      kbd {
+        font:
+          600 12px 'Segoe UI',
+          sans-serif;
+        padding: 3px 7px;
+        border-radius: 5px;
+        border: 1px solid currentColor;
+      }
+      #help {
+        color: var(--warn);
+        margin-bottom: 8px;
+      }
+      #help:empty {
+        display: none;
+      }
+      .side {
+        padding: clamp(18px, 3vw, 54px);
+        align-self: center;
+        min-width: 0;
+      }
+      .nav {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      .turn {
+        background: var(--blue);
+        border-radius: 10px;
+        width: 54px;
+        height: 54px;
+        display: grid;
+        place-items: center;
+        color: white;
+        flex: none;
+      }
+      #direction {
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .tabs {
+        gap: 2px;
+        background: var(--soft);
+        border-radius: 9px;
+        padding: 3px;
+      }
+      .tabs button {
+        font-size: 14px;
+        padding: 6px 15px;
+        background: transparent;
+        color: var(--dim);
+        border-radius: 6px;
+      }
+      .tabs .on {
+        background: white;
+        color: var(--blue);
+        box-shadow: 0 1px 3px #162c4e26;
+      }
+      figure {
+        margin: 0;
+        background: #191e25;
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        aspect-ratio: 2;
+      }
+      #heroimg,
+      #canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      #heroimg:not([src]) {
+        visibility: hidden;
+      }
+      #canvas {
+        cursor: crosshair;
+      }
+      #canvas:focus-visible {
+        outline: 3px solid white;
+        outline-offset: -4px;
+      }
+      #mapTools {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        display: flex;
+        gap: 1px;
+        background: #dce1e8;
+        border-radius: 8px;
+      }
+      #mapTools button {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        padding: 0;
+        border-radius: 0;
+      }
+      #mapTools button:first-child {
+        border-radius: 8px 0 0 8px;
+      }
+      #mapTools button:last-child,
+      .bench #zoomIn {
+        border-radius: 0 8px 8px 0;
+      }
+      #mapTools button:focus-visible {
+        outline-color: var(--blue);
+        outline-offset: -4px;
+      }
+      #mapTools svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #aim {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        display: none;
+      }
+      body:not(.bench) #canvas:focus-visible + #aim {
+        display: block;
+      }
+      #stale {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #18222cce;
+        color: white;
+      }
+      #stale:empty {
+        display: none;
+      }
+      #signal,
+      #live,
+      #lens {
+        position: absolute;
+        left: 15px;
+        top: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #161c24;
+        color: white;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #signal:before,
+      #live:before {
+        content: '';
+        background: var(--lamp, #ccd1d9);
+        width: 11px;
+        height: 11px;
+        border-radius: 100%;
+      }
+      #signal:empty {
+        display: none;
+      }
+      #live {
+        left: auto;
+        right: 15px;
+        font-size: 12px;
+      }
+      #live:before {
+        width: 7px;
+        height: 7px;
+      }
+      #lens {
+        top: auto;
+        bottom: 12px;
+        font-size: 13px;
+        gap: 6px;
+      }
+      #lens:hover {
+        background: #323e50;
+      }
+      .bench #dest,
+      .bench .control,
+      .bench .more > article:first-child {
+        display: none;
+      }
+      .bench .more {
+        grid-template-columns: 1fr;
+      }
+      .bench #canvas {
+        cursor: default;
+      }
+      #dest {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        background: var(--blue);
+        color: white;
+      }
+      #dest:hover {
+        background: #104da9;
+      }
+      #legend {
+        display: block;
+        color: var(--dim);
+        margin-top: 5px;
+        font-size: 13px;
+      }
+      @media (max-width: 740px), (max-height: 570px) {
+        #dest {
+          bottom: 6px;
+          left: 6px;
+          font-size: 14px;
+          padding-inline: 12px;
+        }
+        #mapTools {
+          bottom: 6px;
+          right: 6px;
+        }
+        #legend {
+          font-size: 12px;
+        }
+      }
+      .wheelBox {
+        gap: 22px;
+        padding: 24px 0 20px;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+      }
+      .wheelBox h2 {
+        font-size: 18px;
+        letter-spacing: -0.25px;
+      }
+      .wheelBox svg {
+        width: 68px;
+        height: 68px;
+        flex: none;
+      }
+      #rim {
+        transform-origin: 50% 50%;
+        transition: transform 0.1s linear;
+      }
+      #rimDraw {
+        color: #7a838e;
+      }
+      #rimDraw.power {
+        color: var(--blue);
+      }
+      #armHelp {
+        margin-top: 4px;
+        max-width: 45ch;
+      }
+      #progress {
+        height: 5px;
+        background: var(--blue);
+        border-radius: 4px;
+        transition: width 0.12s;
+      }
+      #angles {
+        text-align: right;
+        white-space: nowrap;
+      }
+      #angles b {
+        display: inline-block;
+        min-width: 48px;
+        color: var(--ink);
+      }
+      .pedals {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        padding-top: 20px;
+      }
+      .bar {
+        height: 7px;
+        border-radius: 6px;
+        background: #eceef1;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .bar div {
+        height: 100%;
+        background: #20a37a;
+        transition: width 0.12s;
+      }
+      #stopBar {
+        background: #e5594e;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding: 0 3vw;
+      }
+      summary {
+        cursor: pointer;
+        min-height: 50px;
+        font-weight: 600;
+        color: #505865;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary:before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+      }
+      details[open] summary:before {
+        transform: rotate(45deg);
+      }
+      .more {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 4vw;
+        padding: 16px 0 22px;
+      }
+      .option,
+      .row,
+      form {
+        flex-wrap: wrap;
+      }
+      .option {
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .option button {
+        font-size: 13px;
+      }
+      #messages {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+        max-height: 160px;
+        overflow: auto;
+      }
+      #output {
+        margin: 8px 0;
+      }
+      footer {
+        margin: 12px 0;
+      }
+      /* Compact touch controls below the live camera. */
+      .web .side {
+        padding: clamp(12px, 2.1vh, 28px) clamp(15px, 2.7vw, 46px);
+      }
+      .web .nav {
+        margin-bottom: 12px;
+      }
+      .web .wheelBox {
+        padding: 12px 0;
+        gap: 12px;
+      }
+      .web .wheelBox svg {
+        width: 44px;
+        height: 44px;
+      }
+      .web .wheelBox h2 {
+        font-size: 15px;
+      }
+      .web .pedals {
+        padding-top: 10px;
+      }
+      .web #camera,
+      .web #mapView {
+        max-height: 39svh;
+        width: 100%;
+      }
+      .web #manualStart {
+        background: #e5e9ef;
+        color: #303843;
+      }
+      #handset {
+        margin-top: 12px;
+        user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+      }
+      #handset button {
+        font-size: 14px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 44px;
+      }
+      #handset svg {
+        width: 23px;
+        height: 23px;
+        flex-shrink: 0;
+      }
+      .indicatorRow,
+      .padGrid {
+        display: grid;
+        grid-template-columns: clamp(85px, 8.5vw, 135px) 1fr clamp(85px, 8.5vw, 135px);
+        align-items: stretch;
+        gap: 9px;
+      }
+      .indicatorRow {
+        margin-bottom: 9px;
+      }
+      .indicatorRow button {
+        color: #394452;
+      }
+      #rightSignal svg {
+        transform: rotate(180deg);
+      }
+      .indicatorRow button[aria-pressed='true'] {
+        background: #e0f6eb;
+        color: #096845;
+      }
+      .indicatorRow button.lit {
+        background: #08734d;
+        color: white;
+      }
+      #blinkerNote {
+        font-size: 13px;
+        text-align: center;
+        align-self: center;
+        line-height: 1.28;
+        text-wrap: balance;
+      }
+      .padGrid {
+        grid-template-rows: 1fr 1fr;
+        height: clamp(148px, 20svh, 200px);
+      }
+      .padGrid button,
+      .stick {
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+      }
+      #touchGas {
+        grid-column: 3;
+        grid-row: 1/3;
+        flex-direction: column;
+        background: #e6f4ee;
+        color: #126447;
+      }
+      #touchGas small {
+        font-weight: 400;
+        font-size: 12px;
+        color: inherit;
+      }
+      #touchBrake {
+        background: #fce8e7;
+        color: #b62626;
+      }
+      #touchGas.held {
+        background: #08734d;
+        color: white;
+      }
+      #touchBrake.held {
+        background: #c73030;
+        color: white;
+      }
+      #touchHorn.held {
+        background: #383e48;
+        color: white;
+      }
+      .stick {
+        position: relative;
+        grid-column: 2;
+        grid-row: 1/3;
+        border-radius: 10px;
+        overflow: hidden;
+        background:
+          linear-gradient(90deg, transparent calc(50% - 0.5px), #cbd2dc 50%, transparent calc(50% + 0.5px)),
+          linear-gradient(transparent calc(50% - 0.5px), #cbd2dc 50%, transparent calc(50% + 0.5px)), #eff2f6;
+        color: #535d6a;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+        outline: 1px solid #dfe4ea;
+        outline-offset: -1px;
+      }
+      .stick span {
+        position: absolute;
+        pointer-events: none;
+      }
+      .stick .north,
+      .stick .south {
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        line-height: 1.3;
+        background: #eff2f6;
+        padding: 0 6px;
+      }
+      .stick .north {
+        top: 8px;
+      }
+      .stick .south {
+        bottom: 8px;
+      }
+      .stick .west,
+      .stick .east {
+        top: 50%;
+        transform: translateY(-50%);
+        background: #eff2f6;
+        padding: 2px 6px;
+      }
+      .west {
+        left: 5px;
+      }
+      .east {
+        right: 5px;
+      }
+      #knob {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: grid;
+        place-items: center;
+        background: white;
+        color: #313d4d;
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        box-shadow: 0 3px 11px #1a2c4924;
+      }
+      #knob svg {
+        height: 31px;
+        width: 31px;
+      }
+      .stick.held #knob {
+        color: white;
+        background: var(--blue);
+      }
+      .stick:not(.held) #knob {
+        transition:
+          left 0.12s,
+          top 0.12s;
+      }
+      button:disabled,
+      #handset button:disabled,
+      #handset.locked .stick,
+      #go:disabled,
+      #manualStart:disabled,
+      #resumeHold:disabled {
+        background: #e7ebf0;
+        color: #586371;
+        cursor: default;
+      }
+      #lens:disabled {
+        display: none;
+      }
+      #handset.locked .stick {
+        pointer-events: none;
+        outline-color: var(--line);
+      }
+      #handset.locked .stick span {
+        background: none;
+        color: #586371;
+        box-shadow: none;
+      }
+      #blinkRead {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        grid-column: 1/-1;
+        min-height: 24px;
+        color: #08734d;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #blinkRead svg {
+        width: 30px;
+        height: 22px;
+        fill: currentColor;
+      }
+      #dashRight {
+        transform: rotate(180deg);
+      }
+      #blinkRead svg:not(.lit) {
+        opacity: 0.48;
+      }
+      #network {
+        color: var(--blue);
+      }
+      #access {
+        border: none;
+        border-radius: 12px;
+        color: var(--ink);
+        padding: 24px;
+        width: min(92vw, 425px);
+        box-shadow: 0 12px 50px #1223472a;
+      }
+      #access::backdrop {
+        background: #10203955;
+      }
+      #access h2 {
+        font-size: 20px;
+      }
+      #access p {
+        margin: 10px 0;
+        color: var(--dim);
+      }
+      #pairCode {
+        display: block;
+        text-align: center;
+        padding: 14px;
+        background: #eff4fc;
+        border-radius: 10px;
+        color: #114ea8;
+        letter-spacing: 3px;
+        font-size: 23px;
+      }
+      #urls {
+        overflow-wrap: anywhere;
+        line-height: 1.75;
+        font-weight: 600;
+        user-select: all;
+        white-space: pre-line;
+      }
+      #access button {
+        margin-top: 16px;
+        width: 100%;
+      }
+      #access #closeAccess {
+        background: var(--blue);
+        color: white;
+      }
+      .web .control {
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .web .control button {
+        font-size: 16px;
+      }
+      .web #status {
+        min-height: 44px;
+      }
+      .web #armHelp {
+        font-size: 14px;
+      }
+      @media (max-width: 1080px) {
+        header {
+          gap: 6px;
+        }
+        header small {
+          display: none;
+        }
+        .side {
+          padding: 18px;
+        }
+        .wheelBox {
+          gap: 12px;
+        }
+        .wheelBox svg {
+          width: 46px;
+          height: 46px;
+        }
+        #mode {
+          font-size: 1.375rem;
+        }
+        #speed {
+          font-size: 4.5rem;
+        }
+        .nav {
+          gap: 10px;
+        }
+        .turn {
+          width: 44px;
+          height: 44px;
+        }
+        #direction {
+          font-size: 1.125rem;
+        }
+        .tabs button {
+          padding-inline: 11px;
+        }
+        #angles {
+          font-size: 13px;
+        }
+        #angles b {
+          min-width: 36px;
+        }
+        .controls {
+          padding-inline: 4%;
+        }
+        .cluster {
+          width: 94%;
+        }
+        #status {
+          font-size: 14px;
+        }
+        #handset button {
+          font-size: 13px;
+          padding: 0 4px;
+          gap: 4px;
+        }
+        #handset button svg {
+          width: 18px;
+        }
+        .web #armHelp {
+          font-size: 13px;
+        }
+        .indicatorRow,
+        .padGrid {
+          grid-template-columns: 84px minmax(0, 1fr) 84px;
+          gap: 6px;
+        }
+      }
+      @media (max-width: 740px), (max-height: 850px) {
+        header {
+          min-height: 52px;
+        }
+        main {
+          min-height: calc(100svh - 98px);
+        }
+        summary {
+          min-height: 44px;
+        }
+        .drive {
+          min-height: 470px;
+        }
+        .cluster {
+          margin-top: 16px;
+        }
+        .controls {
+          padding-block: 6px 16px;
+        }
+        .control button {
+          min-height: 46px;
+        }
+        #status,
+        .web #status {
+          min-height: 32px;
+          padding: 4px 0 7px;
+        }
+        .web .side {
+          padding-block: 10px;
+        }
+        .nav,
+        .web .nav {
+          margin-bottom: 8px;
+        }
+        .turn {
+          width: 42px;
+          height: 42px;
+        }
+        .web #camera,
+        .web #mapView {
+          max-height: clamp(148px, calc(100svh - 423px), 40svh);
+        }
+        #handset {
+          margin-top: 8px;
+        }
+        .indicatorRow {
+          margin-bottom: 6px;
+        }
+        .padGrid {
+          height: clamp(126px, 19svh, 154px);
+        }
+        .wheelBox,
+        .web .wheelBox {
+          padding-block: 8px;
+        }
+        .pedals,
+        .web .pedals {
+          padding-top: 8px;
+        }
+      }
+      @media (max-width: 740px) {
+        header {
+          padding: 0 10px;
+          gap: 5px;
+        }
+        .mark {
+          font-size: 15px;
+          letter-spacing: 3px;
+        }
+        header a,
+        header button {
+          padding-inline: 8px;
+          font-size: 13px;
+        }
+        .more {
+          grid-template-columns: 1fr;
+        }
+        #alert:not(:empty) {
+          order: 5;
+          width: 100%;
+          padding-bottom: 5px;
+          text-align: center;
+        }
+        #signal,
+        #live,
+        #lens {
+          font-size: 12px;
+          padding: 5px 8px;
+        }
+        #signal {
+          left: 8px;
+          top: 8px;
+        }
+        #live {
+          right: 8px;
+          top: 8px;
+        }
+        #lens {
+          bottom: 8px;
+          left: 8px;
+        }
+        .turn {
+          width: 36px;
+          height: 36px;
+          border-radius: 8px;
+        }
+        .turn svg {
+          height: 26px;
+        }
+        .nav {
+          gap: 8px;
+        }
+        #direction {
+          font-size: 1rem;
+        }
+        #remaining,
+        #blinkerNote {
+          font-size: 12px;
+        }
+        .tabs button {
+          padding: 5px 9px;
+          font-size: 13px;
+        }
+        .tabs {
+          padding: 2px;
+        }
+        .side,
+        .web .side {
+          padding: 10px 12px;
+        }
+        .web .control button {
+          font-size: 15px;
+        }
+        .pedals {
+          gap: 18px;
+        }
+        .pedals .row {
+          gap: 4px;
+        }
+      }
+      @media (max-width: 740px) and (orientation: portrait), (max-width: 549px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .drive {
+          border: 0;
+          min-height: 340px;
+          gap: 62px;
+        }
+        .web .drive {
+          min-height: clamp(242px, 33svh, 352px);
+        }
+        .cluster {
+          margin-top: 6px;
+          width: min(92%, 360px);
+          grid-template-rows: auto 20px;
+        }
+        #speed {
+          font-size: 3.625rem;
+        }
+        #limit,
+        #pilot {
+          width: 42px;
+          height: 42px;
+          font-size: 18px;
+        }
+        #blinkRead {
+          min-height: 20px;
+          font-size: 12px;
+        }
+        #blinkRead svg {
+          width: 25px;
+          height: 18px;
+        }
+        .controls {
+          padding: 4px 4% 10px;
+        }
+        #mode {
+          font-size: 1.25rem;
+        }
+        #status,
+        .web #status {
+          font-size: 13px;
+          min-height: 26px;
+          line-height: 1.3;
+        }
+        .control button {
+          min-height: 44px;
+        }
+        .web #camera,
+        .web #mapView {
+          max-height: clamp(122px, calc(100svh - 540px), 28svh);
+        }
+        .web .padGrid {
+          height: clamp(112px, 17svh, 160px);
+        }
+        summary {
+          font-size: 14px;
+          gap: 8px;
+        }
+        summary small {
+          font-size: 12px;
+          text-align: right;
+        }
+      }
+      @media (max-width: 549px) and (max-height: 720px) {
+        .cluster {
+          margin-top: 4px;
+        }
+        #speed {
+          font-size: 3rem;
+        }
+        .cluster small {
+          font-size: 12px;
+        }
+        .controls {
+          padding-block: 3px 6px;
+        }
+        #mode {
+          font-size: 1.125rem;
+        }
+        .web #status {
+          padding-block: 3px 4px;
+        }
+        .web #camera,
+        .web #mapView {
+          max-height: clamp(104px, calc(100svh - 554px), 24svh);
+        }
+        .web #mapView {
+          max-height: clamp(94px, calc(100svh - 576px), 24svh);
+        }
+      }
+      @media (max-width: 450px) {
+        header {
+          gap: 2px;
+          padding-inline: 8px;
+        }
+        header > a svg {
+          display: none;
+        }
+        .mark {
+          letter-spacing: 2px;
+        }
+        header a,
+        header button {
+          padding-inline: 6px;
+        }
+        header > svg {
+          width: 23px;
+        }
+        .indicatorRow,
+        .padGrid {
+          grid-template-columns: 72px minmax(0, 1fr) 72px;
+        }
+        #handset button {
+          font-size: 13px;
+        }
+        .indicatorRow button svg,
+        #touchHorn svg {
+          display: none;
+        }
+      }
+      @media (max-width: 360px) {
+        .tabs button {
+          padding-inline: 6px;
+        }
+        .nav {
+          gap: 6px;
+        }
+        .turn {
+          width: 30px;
+        }
+        header .mark {
+          display: none;
+        }
+        #exitConfirm {
+          gap: 4px;
+        }
+        #angles {
+          font-size: 12px;
+        }
+        .stick .west,
+        .stick .east {
+          padding-inline: 1px;
+        }
+      }
+      @media (min-width: 550px) and (max-height: 570px) and (orientation: landscape) {
+        header {
+          min-height: 46px;
+        }
+        main {
+          grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+          align-items: start;
+        }
+        .drive {
+          min-height: max(274px, calc(100svh - 46px));
+          position: sticky;
+          top: 0;
+        }
+        .cluster {
+          margin-top: 4px;
+          grid-template-rows: auto 18px;
+        }
+        #speed {
+          font-size: 3.25rem;
+        }
+        #limit,
+        #pilot {
+          width: 38px;
+          height: 38px;
+          font-size: 16px;
+        }
+        #blinkRead,
+        .cluster small {
+          font-size: 12px;
+        }
+        #blinkRead {
+          min-height: 18px;
+          gap: 4px;
+        }
+        #blinkRead svg {
+          height: 16px;
+          width: 22px;
+        }
+        .controls {
+          padding: 4px 4% 8px;
+        }
+        #mode {
+          font-size: 1.125rem;
+        }
+        .web #status,
+        #status {
+          font-size: 13px;
+          line-height: 1.25;
+        }
+        .control button,
+        .web .control button {
+          min-height: 44px;
+          font-size: 14px;
+        }
+        .side,
+        .web .side {
+          align-self: start;
+          padding: 4px 10px 10px;
+        }
+        .nav,
+        .web .nav {
+          gap: 6px;
+          margin-bottom: 4px;
+        }
+        .turn {
+          width: 34px;
+          height: 34px;
+        }
+        .turn svg {
+          height: 24px;
+        }
+        #direction {
+          font-size: 1rem;
+        }
+        #remaining,
+        #blinkerNote {
+          font-size: 12px;
+        }
+        .tabs button {
+          padding-inline: 8px;
+          font-size: 13px;
+        }
+        .tabs {
+          padding: 0;
+        }
+        .web #camera,
+        .web #mapView {
+          max-height: max(94px, calc(100svh - 284px));
+        }
+        #handset {
+          margin-top: 5px;
+        }
+        .padGrid {
+          height: clamp(104px, 29svh, 146px);
+        }
+        .indicatorRow {
+          margin-bottom: 5px;
+        }
+        #knob {
+          height: 44px;
+          width: 44px;
+        }
+        .stick .north {
+          top: 4px;
+        }
+        .stick .south {
+          bottom: 4px;
+        }
+        #signal,
+        #live,
+        #lens {
+          font-size: 12px;
+          padding: 4px 8px;
+        }
+        #signal {
+          left: 6px;
+          top: 6px;
+        }
+        #live {
+          right: 6px;
+          top: 6px;
+        }
+        #lens {
+          bottom: 6px;
+          left: 6px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        .stick:not(.held) #knob,
+        #rim {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg style="position: absolute; width: 0; height: 0">
+      <defs>
+        <symbol id="arrowLamp" viewBox="0 0 32 24">
+          <path fill="currentColor" d="M1 12 14 1v6h16v10H14v6z" />
+        </symbol>
+        <symbol id="wheelIcon" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="6" />
+          <path
+            fill="currentColor"
+            d="M7 26 21 27Q23 23 30 23H34Q41 23 43 27L57 26V36L44 37Q39 40 36 57H28Q25 40 20 37L7 36Z"
+          />
+          <path fill="white" d="M27 34 31 27H33L30 34ZM34 28 37 34H35L33 30Z" />
+        </symbol>
+        <linearGradient id="spokeFinish" x2="0" y2="1">
+          <stop stop-color="#424950" />
+          <stop offset="1" stop-color="#272d33" />
+        </linearGradient>
+        <symbol id="handwheel" viewBox="0 0 128 128">
+          <circle cx="64" cy="64" r="53" fill="none" stroke="#181d22" stroke-width="14" />
+          <circle cx="64" cy="64" r="54" fill="none" stroke="#33393f" stroke-width="11" />
+          <circle cx="64" cy="64" r="58" fill="none" stroke="#494f55" />
+          <path d="M60 11Q64 10.7 68 11" fill="none" stroke="currentColor" stroke-width="14" />
+          <path d="M43 74H85L75 98 72 113H56L53 98Z" fill="#23282e" />
+          <path d="M46 78 54 97 58 110H70L74 97 82 78" stroke="#9ca5ae" stroke-width="2" fill="none" />
+          <path d="M14 51 20 55 48 53V80L23 73 14 79ZM114 51 108 55 80 53V80L105 73 114 79Z" fill="#272d33" />
+          <path d="M17 70H24L46 76M111 70H104L82 76" stroke="#a4adb5" stroke-width="1.8" fill="none" />
+          <g fill="#4a535c" stroke="#171c21" stroke-width="1.5">
+            <rect x="25" y="58" width="8" height="9" rx="2.5" />
+            <rect x="95" y="58" width="8" height="9" rx="2.5" />
+          </g>
+          <rect
+            x="39"
+            y="45"
+            width="50"
+            height="39"
+            rx="14"
+            stroke="#1b2025"
+            stroke-width="1.5"
+            fill="url(#spokeFinish)"
+          />
+          <path d="M57 68 62 57H65L60 68ZM67 58 72 68H69L65 61Z" fill="#d2dae2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <svg width="28" height="21" viewBox="0 0 32 24">
+        <path d="M0 23 14 1h5L9 18h9l3 5zm21-17 11 17h-7l-7-12z" fill="var(--blue)" /></svg
+      ><b class="mark">APEX</b><small id="source">BeamNG.tech</small><span id="alert" role="alert"></span>
+      <button id="network" class="push" hidden>Accès réseau</button>
+      <a class="push" id="replayLink" href="http://127.0.0.1:8766/replay" target="_blank" rel="noopener"
+        ><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M2 3v5h5M2 8a8 8 0 1 1 1 7M10 5v6l3 2" /></svg
+        >Replay</a
+      ><button id="exit" aria-controls="exitConfirm" aria-expanded="false">Quitter</button>
+      <div id="exitConfirm" hidden>
+        <button id="confirmExit">Quitter la session</button><button id="keepDriving">Annuler</button>
+      </div>
+    </header>
+    <dialog id="access" aria-labelledby="accessTitle">
+      <h2 id="accessTitle">Connecter un autre appareil</h2>
+      <p>
+        Ouvre l’adresse du PC sur ton réseau local. Le code donne accès aux commandes du simulateur et aux
+        replays pendant cette session.
+      </p>
+      <div id="urls"></div>
+      <p>Code de connexion</p>
+      <b id="pairCode"></b>
+      <p>Utilise un réseau de confiance. La connexion locale est en HTTP.</p>
+      <button id="closeAccess">Fermer</button>
+    </dialog>
+    <main>
+      <section class="drive" id="drive">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <!--__CAR_SVG__-->
+        <div class="cluster">
+          <div>
+            <div id="limit">—</div>
+            <small>Limite</small>
+          </div>
+          <div>
+            <div id="speed">—</div>
+            <small>km/h</small>
+          </div>
+          <div>
+            <svg id="pilot"><use href="#wheelIcon" /></svg><small id="target">En attente</small>
+          </div>
+          <div id="blinkRead" hidden role="status">
+            <svg id="dashLeft"><use href="#arrowLamp" /></svg><span id="dashLabel"></span
+            ><svg id="dashRight"><use href="#arrowLamp" /></svg>
+          </div>
+        </div>
+        <div class="controls">
+          <h1 id="mode" aria-live="polite">Connexion…</h1>
+          <p id="status"></p>
+          <div id="help" role="status"></div>
+          <div class="control">
+            <button id="go" disabled>Activer la conduite <kbd>L3</kbd></button>
+            <button id="manualStart" hidden>Conduire en manuel</button>
+            <button id="resumeHold" hidden>Repartir</button>
+            <button id="cancel" hidden>Reprendre la main <kbd>L3</kbd></button>
+          </div>
+        </div>
+      </section>
+      <section class="side">
+        <div class="nav">
+          <div class="turn" id="turn" aria-hidden="true">
+            <svg width="33" height="33" viewBox="0 0 32 32">
+              <path
+                id="arrow"
+                d="M16 28V4M6 14 16 4 26 14"
+                stroke="currentColor"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                fill="none"
+              />
+            </svg>
+          </div>
+          <div>
+            <div id="direction">Itinéraire</div>
+            <aside id="remaining"></aside>
+          </div>
+          <div class="tabs push" role="group" aria-label="Vue">
+            <button id="local" class="on" aria-pressed="true" aria-controls="camera">Caméra</button
+            ><button id="map" aria-pressed="false" aria-controls="mapView">Carte</button>
+          </div>
+        </div>
+        <figure id="camera">
+          <img id="heroimg" alt="Caméra avant" />
+          <div id="stale">Connexion à la caméra</div>
+          <span id="signal"></span><span id="live">En attente</span
+          ><button id="lens" disabled>
+            <span id="lensText">Vue large</span
+            ><svg
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 6h15l-4-4M18 14H3l4 4" />
+            </svg>
+          </button>
+        </figure>
+        <figure id="mapView" hidden>
+          <canvas id="canvas" tabindex="0" aria-label="Carte du trajet" aria-describedby="legend"></canvas>
+          <svg
+            id="aim"
+            aria-hidden="true"
+            width="32"
+            height="32"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="white"
+            stroke-width="2"
+          >
+            <circle cx="16" cy="16" r="10" />
+            <path d="M16 1v9m0 12v9M1 16h9m12 0h9" />
+          </svg>
+          <button id="dest" hidden>Rejoindre</button>
+          <div id="mapTools" role="group" aria-label="Affichage de la carte" hidden>
+            <button id="zoomOut" aria-label="Dézoomer" title="Dézoomer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+            <button id="zoomIn" aria-label="Zoomer" title="Zoomer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+            </button>
+            <button id="recenter" aria-label="Recentrer sur la voiture" title="Recentrer sur la voiture">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" />
+                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                <circle cx="12" cy="12" r="1" />
+              </svg>
+            </button>
+          </div>
+        </figure>
+        <small id="legend" hidden role="status"></small>
+        <div id="handset" hidden>
+          <div class="indicatorRow">
+            <button id="leftSignal" aria-label="Clignotant gauche" aria-pressed="false">
+              <svg><use href="#arrowLamp" /></svg>Gauche
+            </button>
+            <aside id="blinkerNote" aria-live="polite">Clignotants</aside>
+            <button id="rightSignal" aria-label="Clignotant droit" aria-pressed="false">
+              Droite<svg><use href="#arrowLamp" /></svg>
+            </button>
+          </div>
+          <div class="padGrid">
+            <button id="touchBrake">Freiner</button>
+            <button id="touchHorn">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              >
+                <path d="M3 9h6l7-5v16l-7-5H3zM6 15l1 5h3l-1-5M20 9q2 3 0 6" /></svg
+              >Klaxon
+            </button>
+            <div
+              class="stick"
+              id="stick"
+              role="group"
+              tabindex="0"
+              aria-label="Joystick manuel, maintiens les flèches du clavier ou fais glisser le volant"
+              aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+              title="Maintiens les flèches ou fais glisser le volant. En roulant, le sens opposé freine."
+            >
+              <span class="north" id="north">Avancer</span
+              ><span class="west"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg></span
+              ><span class="east"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" /></svg></span
+              ><span class="south" id="south">Reculer</span>
+              <span id="knob"
+                ><svg><use href="#wheelIcon" /></svg
+              ></span>
+            </div>
+            <button id="touchGas" title="Maintiens pour accélérer avec la direction automatique">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              >
+                <path d="M5 18l7-7 7 7M5 11l7-7 7 7" /></svg
+              >Accélérer<small id="gasTip">Maintenir</small>
+            </button>
+          </div>
+        </div>
+        <div class="wheelBox">
+          <svg id="rimDraw" viewBox="0 0 128 128" aria-hidden="true">
+            <g id="rim"><use href="#handwheel" /></g>
+          </svg>
+          <div>
+            <h2 id="wheel">G29</h2>
+            <aside id="armHelp"></aside>
+            <div id="progress"></div>
+          </div>
+          <aside id="angles" class="push">
+            Voiture <b id="autoAngle">—</b><span id="handReadout"><br />Volant <b id="handAngle">—</b></span>
+          </aside>
+        </div>
+        <div class="pedals">
+          <div>
+            <div class="row"><label id="gasTitle">Accélérateur</label><b id="gas" class="push">—</b></div>
+            <div class="bar"><div id="gasBar"></div></div>
+          </div>
+          <div>
+            <div class="row"><label>Frein</label><b id="brake" class="push">—</b></div>
+            <div class="bar"><div id="stopBar"></div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <details>
+      <summary>Consignes et télémétrie <small class="push">F12 pour interrompre</small></summary>
+      <div class="more">
+        <article>
+          <form>
+            <input
+              id="message"
+              aria-label="Consigne de conduite"
+              maxlength="300"
+              autocomplete="off"
+              placeholder="Par exemple, « Limite à 25 km/h »"
+            /><button>Envoyer</button>
+          </form>
+          <div class="option">
+            <button>Prochaine à gauche</button><button>Prochaine à droite</button><button>Ralentis</button
+            ><button>Attends</button><button>Route bloquée</button><button>Annule</button>
+          </div>
+          <div class="row">
+            <label for="ceiling">Plafond</label
+            ><input id="ceiling" type="range" min="5" max="70" step="1" value="40" /><button
+              id="applyLimit"
+              disabled
+            >
+              40 km/h</button
+            ><small id="activeLimit"></small>
+          </div>
+          <aside id="messages"></aside>
+        </article>
+        <article>
+          <b>Springbok</b>
+          <div id="output"></div>
+          <aside id="pedals"></aside>
+          <footer id="metrics"></footer>
+        </article>
+      </div>
+    </details>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      function set(id, value) {
+        const el = $(id),
+          text = String(value ?? '')
+        if (el.textContent !== text) el.textContent = text
+      }
+      const fmt = (v, k = 1) =>
+        v == null ? '—' : (Number(Number(v).toFixed(k)) || 0).toFixed(k).replace('.', ',')
+      let view = 'local',
+        selected = 'wide',
+        state = {},
+        connected = false,
+        graph = {},
+        choice = null,
+        lastImage = -1,
+        scale = 1,
+        center = null,
+        project
+      async function command(kind, value) {
+        try {
+          let r = await fetch('/command', {
+            method: 'POST',
+            headers: { 'X-Session': '__SESSION__', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kind, value }),
+          })
+          if (!r.ok) throw Error()
+          set('alert', '')
+        } catch {
+          set('alert', 'Commande non reçue')
+        }
+      }
+      $('manualStart').onclick = () => command(state.web_drive ? 'web_manual' : 'manual_start')
+      for (const [id, kind] of [
+        ['cancel', 'takeover'],
+        ['go', 'engage'],
+      ])
+        $(id).onclick = () => {
+          endTouch()
+          command(kind)
+        }
+      let exitTimeout
+      function confirmExit(open) {
+        clearTimeout(exitTimeout)
+        $('exitConfirm').hidden = !open
+        $('exit').setAttribute('aria-expanded', String(open))
+        if (open) {
+          endTouch()
+          $('keepDriving').focus()
+          exitTimeout = setTimeout(() => confirmExit(false), 8000)
+        } else if ($('exitConfirm').contains(document.activeElement)) $('exit').focus()
+      }
+      $('exit').onclick = () => confirmExit(true)
+      $('keepDriving').onclick = () => confirmExit(false)
+      $('confirmExit').onclick = () => {
+        confirmExit(false)
+        endTouch()
+        command('exit')
+      }
+      document.addEventListener('pointerdown', (e) => {
+        if (!$('exitConfirm').hidden && !$('exitConfirm').contains(e.target)) confirmExit(false)
+      })
+      /*__PAD_JS__*/
+      document.onkeydown = (e) => {
+        if (e.key === 'Escape' && $('access').open) return
+        if (e.key === 'Escape' || e.key === 'F12') {
+          e.preventDefault()
+          confirmExit(false)
+          endTouch()
+          command('takeover')
+        }
+      }
+      document.querySelector('form').onsubmit = (e) => {
+        e.preventDefault()
+        let v = $('message').value.trim()
+        if (v) command('message', v)
+        $('message').value = ''
+      }
+
+      $('resumeHold').onclick = () => command('message', 'Repartir')
+      document
+        .querySelectorAll('.option button')
+        .forEach((b) => (b.onclick = () => command('message', b.textContent)))
+      $('ceiling').oninput = () => set('applyLimit', $('ceiling').value + ' km/h')
+      $('applyLimit').onclick = () => command('message', 'Limite à ' + $('ceiling').value + ' km/h')
+      $('lens').onclick = () => {
+        selected = selected === 'wide' ? 'narrow' : 'wide'
+        lastImage = -1
+        refreshImages()
+      }
+      function refreshImages() {
+        if (!connected || view !== 'local') return
+        const cameras = state.cameras || []
+        $('lens').hidden = cameras.length < 2
+        if (!cameras.length) {
+          set('stale', 'Caméra en attente')
+          lastImage = -1
+          return
+        }
+        if (state.frame_t === lastImage) return
+        lastImage = state.frame_t
+        if (!cameras.includes(selected)) selected = cameras[0]
+        const img = $('heroimg')
+        img.onload = () => {
+          if (connected && state.cameras?.length) set('stale', '')
+        }
+        img.onerror = () => {
+          if (connected) {
+            lastImage = -1
+            set('stale', 'Caméra indisponible')
+          }
+        }
+        img.src = '/camera/' + selected + '?t=' + lastImage
+        set('lensText', selected === 'wide' ? 'Vue large' : 'Vue étroite')
+        $('lens').title = selected === 'wide' ? 'Passer en vue étroite' : 'Passer en vue large'
+      }
+      const canvas = $('canvas'),
+        ctx = canvas.getContext('2d')
+      let missedPoint = false
+      function mapHint() {
+        if (!connected || view !== 'map' || !graph.points?.length) return
+        let hint = 'Choisis un point sur une route.'
+        if (state.bench) hint = 'Suivi de la voiture'
+        else if (missedPoint) hint = 'Aucune route ici. Essaie un autre point.'
+        else if (choice != null) hint = 'Point ' + choice + ' sélectionné. Confirme avec « Rejoindre ».'
+        else if (canvas.matches(':focus-visible'))
+          hint = 'Déplace la carte avec les flèches. Entrée pour sélectionner.'
+        set('legend', hint)
+      }
+      function plot() {
+        const s = state
+        if (!connected || !s.pos) return
+        scene(s)
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight
+        if (!w || view !== 'map') return
+        canvas.width = w * 2
+        canvas.height = h * 2
+        ctx.scale(2, 2)
+        if (!graph.points?.length) {
+          set('legend', 'Réseau routier indisponible')
+          return
+        }
+        $('mapTools').hidden = false
+        $('recenter').hidden = !!s.bench
+        if (s.bench || !center) center = s.pos.slice()
+        project = ([x, y]) => [w / 2 + (x - center[0]) * scale, h / 2 - (y - center[1]) * scale]
+        drawRoadMap(ctx, graph, s, project, scale, choice)
+        mapHint()
+      }
+      /*__SCENE_JS__*/
+      for (let id of ['local', 'map'])
+        $(id).onclick = () => {
+          view = id
+          for (let k of ['local', 'map']) {
+            $(k).classList.toggle('on', view === k)
+            $(k).setAttribute('aria-pressed', String(view === k))
+          }
+          $('camera').hidden = view === 'map'
+          $('mapView').hidden = $('legend').hidden = view !== 'map'
+          $('dest').hidden = view !== 'map' || choice == null
+          plot()
+          refreshImages()
+        }
+      window.addEventListener('resize', plot)
+      function zoom(factor) {
+        scale = Math.max(0.045, Math.min(8, scale * factor))
+        $('zoomIn').disabled = scale === 8
+        $('zoomOut').disabled = scale === 0.045
+        missedPoint = false
+        plot()
+      }
+      function recenter() {
+        if (!connected || !state.pos) return
+        center = state.pos.slice()
+        missedPoint = false
+        plot()
+      }
+      function selectPoint(x, y) {
+        if (!connected || state.bench || view !== 'map' || !project) return
+        let distance = 25
+        choice = null
+        graph.points.forEach((v, i) => {
+          const [px, py] = project(v),
+            delta = Math.hypot(px - x, py - y)
+          if (delta < distance) {
+            choice = i
+            distance = delta
+          }
+        })
+        missedPoint = choice == null
+        $('dest').hidden = missedPoint
+        if (!missedPoint) $('dest').setAttribute('aria-label', 'Rejoindre le point ' + choice)
+        plot()
+      }
+      $('zoomIn').onclick = () => zoom(1.5)
+      $('zoomOut').onclick = () => zoom(1 / 1.5)
+      $('recenter').onclick = canvas.ondblclick = recenter
+      canvas.onwheel = (e) => {
+        if (!connected || view !== 'map' || !project || e.ctrlKey) return
+        e.preventDefault()
+        zoom(Math.exp(-e.deltaY * 0.002))
+      }
+      canvas.onclick = (e) => selectPoint(e.offsetX, e.offsetY)
+      canvas.onfocus = canvas.onblur = mapHint
+      canvas.onkeydown = (e) => {
+        if (!connected || view !== 'map' || !project || e.altKey || e.ctrlKey || e.metaKey) return
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key]
+        if (e.key === '+' || e.key === '=') zoom(1.5)
+        else if (e.key === '-') zoom(1 / 1.5)
+        else if (state.bench) return
+        else if (e.key === 'Home') recenter()
+        else if (e.key === 'Enter' || e.key === ' ')
+          selectPoint(canvas.clientWidth / 2, canvas.clientHeight / 2)
+        else if (step) {
+          const delta = (e.shiftKey ? 4 : 20) / scale
+          center[0] += step[0] * delta
+          center[1] += step[1] * delta
+          missedPoint = false
+          plot()
+        } else return
+        e.preventDefault()
+      }
+      $('dest').onclick = () => {
+        if (!connected || state.bench || view !== 'map' || choice == null) return
+        command('destination', choice)
+        choice = null
+        $('dest').hidden = true
+        plot()
+      }
+      function loadGraph() {
+        fetch('/graph')
+          .then((r) => r.json())
+          .then((v) => (graph = v))
+          .catch(() => set('legend', 'Réseau routier indisponible'))
+      }
+      loadGraph()
+      function dashboard(s) {
+        if (s.replay_id && $('replayLink').hash !== '#' + s.replay_id) {
+          $('replayLink').hash = s.replay_id
+          $('replayLink').title = 'Revoir cet essai depuis le début'
+        }
+        const w = s.wheel,
+          action = s.signal?.action,
+          signal = {
+            go: 'Feu vert',
+            alert: 'Feu orange',
+            stop: 'Feu rouge',
+            briefStop: 'Stop',
+            unknown: 'Feu incertain',
+          }[action]
+        const coupling =
+          s.coupled_l3 &&
+          s.owned &&
+          s.waiting_arm &&
+          !s.arrived &&
+          ['Autonome', 'Préparation'].includes(s.mode)
+        const active =
+            s.awaiting_frame || (s.mode === 'Autonome' && (!s.coupled_l3 || (w.armed && !s.waiting_arm))),
+          manual = s.manual_steer,
+          idle = !s.owned,
+          still = Math.abs(s.speed) < 0.18
+        const initializing = /initialiser/i.test(w.interlock)
+        const inputHint =
+          idle && s.coupled_l3 && !s.bench && w.throttle <= 0.2 && w.brake <= 0.06 && w.engagement_hint
+        const blocked =
+          w.fault ||
+          w.interlock ||
+          inputHint ||
+          w.brake > 0.06 ||
+          w.throttle > 0.2 ||
+          (!s.soft_start && Math.abs(w.steering_deg) > 8)
+        const turn = s.direction.match(/Turn (left|right) in (\d+)m/)
+        let title = s.mode,
+          reason = s.status
+        if (s.arrived) {
+          title = 'Destination atteinte'
+          reason = s.coupled_l3
+            ? 'Choisis un point sur la carte ou appuie sur L3 pour reprendre la main'
+            : 'Choisis une nouvelle destination sur la carte'
+        } else if (idle && s.status === 'En pause · reconnexion du G29') {
+          title = 'Jeu en pause'
+          reason = (w.fault || 'G29 indisponible') + ' · reconnexion en cours'
+        } else if (idle) {
+          title = initializing
+            ? 'Initialiser le volant'
+            : w.fault
+              ? 'Volant déconnecté'
+              : blocked || !/pause/.test(s.status)
+                ? 'Conduite manuelle'
+                : 'Prêt à rouler'
+          if (inputHint && s.manual_start) title = 'Jeu en pause'
+          reason =
+            w.fault ||
+            w.interlock ||
+            inputHint ||
+            (blocked
+              ? s.soft_start
+                ? 'Relâche les pédales'
+                : 'Centre le volant et relâche les pédales'
+              : s.mode === 'Reprise manuelle' && !/pause|initialiser/.test(s.status)
+                ? s.status + ' · L3 pour réactiver'
+                : 'Appuie sur L3 pour démarrer')
+          if (s.manual_start && !blocked) reason = 'L3 pour la conduite auto ou démarre en manuel'
+          else if (s.rolling_engage && !blocked && s.mode === 'Manuel')
+            reason = 'Appuie puis relâche L3 pour activer en roulant'
+        } else if (s.rolling) {
+          title = 'Activation en roulant'
+          reason = 'Conduite manuelle jusqu’au signal d’activation'
+        } else if (s.status === 'Destination mise à jour' && s.coupled_l3 && s.mode === 'Arrêt sécurisé') {
+          title = 'Trajet prêt'
+          reason = 'Appuie puis relâche L3 pour repartir'
+        } else if (coupling) {
+          title = 'Synchronisation du G29'
+          reason = 'Frein maintenu · garde la jante dégagée'
+        } else if (active) {
+          title = manual ? 'Tu diriges' : 'Conduite auto'
+          if (w.synchronizing || s.waiting_arm) reason = 'Synchronisation du G29 · jante dégagée'
+          else if (s.pedal_block) reason = s.pedal_block + ' · accélérateur bloqué'
+          else if (manual) reason = 'Recentre le volant pour rendre la main'
+          else if (s.hold_requested || s.status.includes('Attente demandée')) reason = 'Attente demandée'
+          else if (s.status.includes('Relance à la pédale')) reason = 'Accélération à la pédale'
+          else if (
+            s.status === 'Départ prévu par Springbok' ||
+            s.status === 'Initialisation de la vision' ||
+            s.status === 'Aide au démarrage'
+          )
+            reason = s.status
+          else if (still && s.status === 'Arrêt du modèle') reason = 'Springbok maintient l’arrêt'
+          else if (still && s.action?.[1] <= -0.5) reason = 'Freinage demandé par le modèle'
+          else if (still)
+            reason = s.status.includes('Retard') ? s.status : 'Départ en attente · accélère pour aider'
+          else if (s.status === 'Suivi de la trajectoire')
+            reason = s.coupled_l3
+              ? 'Volant, frein ou L3 pour désengager'
+              : 'Frein ou L3 pour reprendre la main'
+        } else if (s.mode === 'Assistance demandée') {
+          title = 'Reprends la main'
+        }
+        if (s.web_drive) {
+          set('source', 'BeamNG.tech sans volant')
+          set('gasTitle', 'Gaz en jeu')
+          set('go', s.web_waiting ? 'Démarrer' : idle ? 'Activer la conduite' : 'Reprendre le trajet')
+          set('cancel', 'Reprendre la main')
+          if (s.web_waiting) {
+            title = 'Prêt à rouler'
+            reason = s.status.includes('pause') ? 'Jeu en pause. Tu peux modifier la destination.' : s.status
+          } else if (idle) {
+            title = 'Conduite manuelle'
+            reason = s.status === 'Reprise demandée' ? 'Tu as la main dans BeamNG' : s.status
+          } else if (s.status === 'Destination mise à jour' && !active) {
+            title = 'Trajet prêt'
+            reason = 'Reprends le trajet quand tu veux'
+          } else if (active && s.status === 'Suivi de la trajectoire') {
+            reason = matchMedia('(pointer:coarse),(max-width:740px),(max-height:570px)').matches
+              ? 'Joystick ou frein pour reprendre la main'
+              : 'Échap ou F12 pour reprendre la main'
+          } else if (active && still && reason.includes('accélère')) {
+            reason = 'En attente du départ'
+          }
+        }
+        if (s.bench) {
+          document.body.classList.add('bench')
+          set('source', 'BeamNG.tech en simulation')
+          set('exit', 'Arrêter l’essai')
+          set('confirmExit', 'Arrêter l’essai')
+          set('gasTitle', 'Gaz en jeu')
+          if (!s.arrived) {
+            title = active ? 'Conduite auto' : 'Simulation'
+            reason = s.waiting_arm ? 'Synchronisation du volant simulé' : s.status
+          }
+        }
+        $('drive').classList.toggle('auto', active && !manual)
+        $('resumeHold').hidden = !s.hold_requested || !!s.bench || !active
+        if (!s.web_drive) {
+          $('manualStart').hidden = !s.manual_start || !!s.bench || !idle
+          $('manualStart').disabled = !!(w.fault || w.interlock || w.armed || w.buttons || !w.connected)
+          $('go').disabled = !!blocked || s.coupled_l3
+        }
+        const canResume =
+          s.web_drive && s.owned && !s.arrived && ['Arrêt sécurisé', 'Assistance demandée'].includes(s.mode)
+        $('go').hidden = s.coupled_l3 || (!idle && !canResume)
+        $('cancel').hidden = idle
+        updatePad(s, active, idle)
+        if (s.web_drive) {
+          if (s.touch_manual) reason = s.status
+          else if (s.awaiting_frame) reason = s.status
+          else if (active && s.status === 'Aide au démarrage') reason = s.status
+          else if (active && s.pedal_request && !s.pedal_block) reason = 'Accélération avec direction auto'
+          else if (active && still && s.status === 'Arrêt du modèle')
+            reason = 'Springbok reste à l’arrêt. Maintiens « Accélérer » pour aider.'
+        }
+        set('mode', title)
+        set('status', reason)
+        set('help', s.help === reason ? '' : s.help)
+        set('speed', fmt(3.6 * Math.abs(s.speed), 0))
+        const joystick = s.web_drive && idle && !s.web_waiting
+        set('target', joystick ? 'Joystick' : manual ? 'Manuel' : active ? 'Auto' : 'Inactif')
+        set('limit', fmt(3.6 * (joystick ? s.joystick_limit : s.advice_cap), 0))
+        const fork = s.fork,
+          lane = s.approach_lane,
+          side = fork?.side ?? turn?.[1]
+        const navHint = fork
+          ? (fork.leaves_ring ? 'Sortie à ' : 'Garder la ') +
+            (side === 'left' ? 'gauche' : 'droite') +
+            ' dans ' +
+            fork.distance +
+            ' m'
+          : turn
+            ? 'À ' + (side === 'left' ? 'gauche' : 'droite') + ' dans ' + turn[2] + ' m'
+            : 'Tout droit'
+        set('direction', s.arrived ? 'Arrivée' : navHint)
+        set(
+          'remaining',
+          s.remaining == null
+            ? 'Conduite libre'
+            : s.arrived
+              ? 'Trajet terminé'
+              : lane && side
+                ? (lane.in_lane ? 'Voie de ' : 'Voie conseillée à ') +
+                  (lane.side === 'left' ? 'gauche' : 'droite')
+                : fmt(s.remaining, 0) + ' m restants'
+        )
+        $('arrow').setAttribute(
+          'd',
+          !side || s.arrived
+            ? 'M16 28V4M6 14 16 4 26 14'
+            : fork
+              ? 'M22 29V21L6 5M6 18V5H19'
+              : 'M25 29V19Q25 12 18 12H5M13 4L5 12L13 20'
+        )
+        $('arrow').setAttribute('transform', side === 'right' ? 'translate(32 0) scale(-1 1)' : '')
+        set('signal', signal ? signal + (s.signal.source === 'camera' ? ' (caméra)' : ' (carte)') : '')
+        $('signal').style.setProperty(
+          '--lamp',
+          { go: '#3eda89', alert: '#ffc45c', stop: '#ff5353', briefStop: '#ff5353' }[action] || '#b7bec3'
+        )
+        const paused = s.web_drive
+          ? s.web_waiting
+          : idle && (/pause|initialiser/.test(s.status) || initializing)
+        set('live', paused ? 'En pause' : s.bench ? 'Simulation' : 'En direct')
+        $('live').style.setProperty('--lamp', paused ? '#ccc' : '#3eda89')
+        const deg = (x) => fmt(x, 0) + '°'
+        set('autoAngle', deg(s.steering))
+        set('handAngle', w.connected || w.virtual ? deg(w.steering_deg) : '—')
+        $('handReadout').hidden = !!s.web_drive
+        const gameControls = s.web_drive || s.bench
+        $('rim').style.transform =
+          'rotate(' + -(gameControls && !w.virtual ? s.steering : w.steering_deg) + 'deg)'
+        $('rimDraw').classList.toggle('power', s.web_drive ? active : w.armed)
+        let motor = 'G29 · moteur coupé',
+          hint = s.coupled_l3
+            ? 'Jante dégagée · appuie puis relâche L3 pour activer le volant et la conduite.'
+            : 'Suivi du volant désactivé pour cet essai.'
+        if (!w.connected) {
+          motor = 'G29 non connecté'
+          hint = w.fault || 'Vérifie la connexion du volant.'
+        } else if (initializing) hint = 'Bouge légèrement le volant et relâche les pédales.'
+        else if (inputHint) hint = 'Le G29 doit recevoir L3 seul, puis le relâchement du bouton.'
+        else if (manual) {
+          motor = 'G29 · direction manuelle'
+          hint = 'Stabilise le volant à ±3° du centre.'
+        } else if (s.rolling) {
+          motor = 'G29 · préparation'
+          hint = 'Garde le volant stable. Le suivi commence au signal.'
+        } else if (idle && s.rolling_engage && s.speed >= 0.3 && !paused) {
+          hint =
+            'Pour activer en roulant, stabilise le volant, relâche les pédales puis appuie et relâche L3.'
+        } else if (w.synchronizing) {
+          motor = 'G29 · synchronisation'
+          hint = 'Jante dégagée · alignement en cours'
+        } else if (w.armed && w.travel_limited) {
+          motor = 'G29 · suivi actif'
+          hint = 'Grand braquage · le volant reprendra le même angle en sortie de virage.'
+        } else if (w.armed && w.catching_up) {
+          motor = 'G29 · rattrapage'
+          hint =
+            fmt(Math.abs(w.velocity_deg_s), 0) +
+            '°/s · écart de ' +
+            deg(Math.abs(s.steering - w.steering_deg)) +
+            ' avec la voiture'
+        } else if (w.armed) {
+          motor = w.tracking_seen ? 'G29 · suivi actif' : 'G29 · moteur activé'
+          hint = w.buttons
+            ? 'Relâche le bouton et dégage la jante.'
+            : w.tracking_seen
+              ? fmt(Math.abs(w.velocity_deg_s || 0), 0) +
+                '°/s · écart de ' +
+                fmt(Math.abs(s.steering - w.steering_deg), 1) +
+                '° avec la voiture'
+              : 'En attente du premier braquage mesurable.'
+        } else if (coupling) {
+          motor = 'G29 · armement'
+          hint = 'Garde la jante dégagée.'
+        }
+        if (s.bench) {
+          motor = w.virtual ? 'G29 simulé' : 'Volant en jeu'
+          hint =
+            w.virtual && w.armed
+              ? fmt(Math.abs(w.velocity_deg_s), 0) +
+                '°/s · écart de ' +
+                deg(Math.abs(s.steering - w.steering_deg)) +
+                ' avec la voiture'
+              : 'Essai virtuel · moteur physique inactif'
+        }
+        if (s.web_drive) {
+          motor = s.gear < 0 ? 'Marche arrière' : 'Direction en jeu'
+          hint = s.web_waiting
+            ? 'Commandes disponibles au départ'
+            : s.touch_manual
+              ? 'Relâche pour rendre les commandes au jeu'
+              : idle
+                ? 'Joystick limité à ' + fmt(s.joystick_limit * 3.6, 0) + ' km/h'
+                : 'Joystick ou frein pour passer en manuel'
+        }
+        set('wheel', motor)
+        set('armHelp', hint)
+        $('progress').style.width = (w.armed ? 0 : (w.arm_progress || 0) * 100) + '%'
+        const pedals = gameControls ? s : w
+        for (const [id, bar, x] of [
+          ['gas', 'gasBar', pedals.throttle],
+          ['brake', 'stopBar', pedals.brake],
+        ]) {
+          const valid = Number.isFinite(x) && (gameControls || (w.connected && !initializing))
+          set(id, valid ? fmt(x * 100, 0) + ' %' : '—')
+          $(bar).style.width = (valid ? x * 100 : 0) + '%'
+        }
+      }
+      function setConnected(value) {
+        connected = value
+        for (const el of document.querySelectorAll(
+          '#exit,#network,#resumeHold,#dest,#lens,.more button,.more input'
+        ))
+          el.disabled = !value
+      }
+      function disconnect() {
+        if (!connected && $('live').textContent === 'Hors ligne') return
+        setConnected(false)
+        confirmExit(false)
+        if ($('access').open) $('access').close()
+        lockPad(true)
+        $('blinkRead').hidden = true
+        for (const id of ['leftSignal', 'rightSignal']) {
+          $(id).classList.remove('lit')
+          $(id).setAttribute('aria-pressed', 'false')
+        }
+        set('blinkerNote', 'Commandes indisponibles')
+        set('gasTip', '')
+        set('north', 'Avancer')
+        set('south', 'Reculer')
+        set('mode', state.bench ? 'Essai interrompu ou terminé' : 'Hors connexion')
+        set(
+          'status',
+          state.bench ? 'Replay disponible après la fin de l’essai' : 'Vérifie la session de conduite'
+        )
+        set('direction', 'Itinéraire indisponible')
+        set('remaining', '')
+        $('turn').style.visibility = 'hidden'
+        for (const id of ['speed', 'limit', 'autoAngle', 'handAngle', 'gas', 'brake']) set(id, '—')
+        for (const id of ['help', 'signal', 'armHelp', 'activeLimit', 'pedals', 'output', 'metrics'])
+          set(id, '')
+        $('gasBar').style.width = $('stopBar').style.width = $('progress').style.width = '0'
+        $('rim').style.transform = 'none'
+        $('rimDraw').classList.remove('power')
+        $('drive').classList.remove('auto')
+        set(
+          'wheel',
+          state.web_drive ? 'Direction en jeu' : state.bench ? 'Essai virtuel' : 'État du G29 inconnu'
+        )
+        set('target', 'Hors ligne')
+        $('apexCar').style.display = 'none'
+        for (const id of ['scene', 'canvas'])
+          $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height)
+        choice = null
+        missedPoint = false
+        $('mapTools').hidden = $('dest').hidden = true
+        lastImage = -1
+        $('heroimg').removeAttribute('src')
+        set('stale', 'Flux interrompu')
+        set('legend', 'Carte hors ligne')
+        set('live', 'Hors ligne')
+        $('live').style.removeProperty('--lamp')
+        $('go').disabled = true
+        $('manualStart').hidden = true
+      }
+      setConnected(false)
+      let pollTimer,
+        polling = false
+      async function poll() {
+        if (polling) return
+        clearTimeout(pollTimer)
+        polling = true
+        try {
+          const pollBegan = Date.now()
+          const response = await fetch('/state', { signal: AbortSignal.timeout(3000) })
+          if (response.status === 403 && state.remote) {
+            endTouch()
+            location.reload()
+            return
+          }
+          if (!response.ok) throw Error()
+          const s = await response.json()
+          if (!s.mode) {
+            if (connected) disconnect()
+            return
+          }
+          if (s.server_ms) syncClock(s.server_ms, pollBegan)
+          if (s.instance && s.instance !== '__INSTANCE__') {
+            location.reload()
+            return
+          }
+          if (!state.mode) {
+            $('ceiling').max = Math.round(s.ceiling * 3.6)
+            $('ceiling').value = $('ceiling').max
+            $('ceiling').oninput()
+          }
+          state = s
+          if (!connected) {
+            setConnected(true)
+            $('turn').style.visibility = ''
+            if ($('live').textContent === 'Hors ligne' && !graph.points) loadGraph()
+          }
+          set('activeLimit', 'Consigne auto · ' + fmt(s.advice_cap * 3.6, 0) + ' km/h')
+          dashboard(s)
+          set(
+            'output',
+            s.action
+              ? 'Accélération longitudinale ' +
+                  fmt(s.action[1], 2) +
+                  ' m/s² · latérale ' +
+                  fmt(s.action[0], 2) +
+                  ' m/s² (droite +) · ' +
+                  s.details.desire +
+                  ' · ' +
+                  s.details.history +
+                  ' images par vue. Voies estimées en blanc, bords en gris.'
+              : 'En attente de prédiction'
+          )
+          set(
+            'messages',
+            s.messages
+              .slice()
+              .reverse()
+              .map((v) => v.join('  →  '))
+              .join('\n')
+          )
+          set(
+            'pedals',
+            'Commandes de la voiture · gaz ' +
+              fmt(s.throttle * 100, 0) +
+              ' % · frein ' +
+              fmt(s.brake * 100, 0) +
+              ' %'
+          )
+          set(
+            'metrics',
+            [
+              'Inférence ' + fmt(s.latency.inference_ms, 0) + ' ms',
+              'Plans ' + fmt(s.rates.plan_hz_wall, 2) + ' Hz',
+              'Contrôle réel ' + fmt(s.rates.control_hz_wall) + ' Hz',
+              'Sim. ' + fmt(s.fps, 0) + ' FPS',
+              'Temps ×' + fmt(s.rates.rtf, 2),
+              'GPU ' + fmt(s.gpu?.[1], 0) + ' %',
+              'VRAM ' + fmt(s.gpu?.[0], 0) + ' Mio',
+            ].join('     /     ')
+          )
+          plot()
+          refreshImages()
+        } catch {
+          disconnect()
+        } finally {
+          polling = false
+          if (!document.hidden) pollTimer = setTimeout(poll, 120)
+        }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearTimeout(pollTimer)
+        else poll()
+      })
+      poll()
+    </script>
+  </body>
+</html>

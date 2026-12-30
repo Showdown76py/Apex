@@ -1,0 +1,18 @@
+[
+  {
+    "label": "15 · Rendu groupé depuis l’arrêt",
+    "destination_xy": [
+      910.61,
+      -224.15
+    ],
+    "seconds": 14
+  },
+  {
+    "label": "16 · Virage anticipé",
+    "destination_xy": [
+      900.25,
+      -227.95
+    ],
+    "seconds": 18
+  }
+]

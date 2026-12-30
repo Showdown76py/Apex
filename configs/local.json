@@ -1,0 +1,68 @@
+{
+  "beam": {
+    "home": ".artifacts/BeamNG.tech.v0.41.0.0",
+    "user": ".artifacts/beam-user",
+    "level": "east_coast_usa",
+    "model": "etk800",
+    "port": 25261,
+    "pos": [
+      914.2,
+      -276,
+      40.55
+    ],
+    "rot_quat": [
+      0,
+      0,
+      0.999999,
+      -0.0014
+    ],
+    "hz": 20,
+    "width": 512,
+    "height": 420,
+    "traffic": 0,
+    "headless": false,
+    "launch": true,
+    "socket_timeout": 360,
+    "capture_timeout": 15,
+    "batch_rgb": true,
+    "fast_step": true,
+    "low_vram": true,
+    "camera_profile": "springbok",
+    "spring_blocking": true,
+    "spring_single": true,
+    "spring_fast": true,
+    "rt_max_age": 0.285,
+    "rt_camera_hz": 30,
+    "rt_fps_limit": 75
+  },
+  "model": {
+    "lateral_delay": 0.1,
+    "longitudinal_delay": 0.2,
+    "camera_lever": 1.85
+  },
+  "wheel": {
+    "enabled": true,
+    "required": false,
+    "rotation_deg": 900,
+    "allow_ffb": false,
+    "engage_button": 11,
+    "cancel_button": 10,
+    "arm_button": 7,
+    "accelerator_override": true,
+    "suspend_during_wait": true
+  },
+  "tracker": {
+    "speed_limit": 11.1,
+    "lane_feedback": true,
+    "grade_compensation": true,
+    "lock_deg": 34,
+    "steering_rate": 0.5
+  },
+  "max_age": 0.16,
+  "timeout": 2,
+  "draw_path": false,
+  "ui_port": 8765,
+  "backend": "Springbok",
+  "realtime": true,
+  "realtime_max_age": 0.205
+}

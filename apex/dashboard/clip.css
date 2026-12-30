@@ -1,0 +1,423 @@
+/* Shared layout for Replay and Suivi */
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: light;
+  --ink: #191c22;
+  --dim: #535e6c;
+  --blue: #125dce;
+  --line: #dce1e8;
+  --warn: #ac3424;
+  --soft: #eef1f5;
+  --selected: #e7f0ff;
+  --hover: #dfe5ec;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font:
+    15px/1.4 'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--blue);
+  caret-color: var(--blue);
+}
+::selection {
+  background: #c9dfff;
+  color: var(--ink);
+}
+button,
+input,
+select {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input:not([type='range']) {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #c1cad5;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+}
+button,
+select {
+  cursor: pointer;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+button {
+  border-color: transparent;
+  background: var(--soft);
+  font-weight: 600;
+}
+select {
+  text-overflow: ellipsis;
+}
+button:hover:enabled {
+  background: var(--hover);
+}
+button:active:enabled {
+  background: #cbd5e1;
+}
+select:hover:enabled,
+input:not([type='range']):hover {
+  border-color: #7c8797;
+}
+:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+a {
+  color: var(--blue);
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+a:hover {
+  text-decoration: underline;
+}
+header,
+.brand,
+.links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  min-height: 64px;
+  padding: 0 3vw;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.mark {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: 5px;
+}
+.links {
+  gap: 4px;
+  font-weight: 600;
+}
+.links > * {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+}
+.links a {
+  color: var(--dim);
+}
+.links a:hover,
+.links [aria-current] {
+  color: var(--blue);
+}
+@media (max-width: 899px), (pointer: coarse) {
+  button,
+  select,
+  input:not([type='range']) {
+    min-height: 44px;
+  }
+  select,
+  input:not([type='range']) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 899px) {
+  header {
+    min-height: 52px;
+    padding: 0 16px;
+  }
+  .links {
+    margin-left: auto;
+  }
+}
+@media (max-width: 470px) {
+  header {
+    gap: 8px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .links > * {
+    padding: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* Replay playback and MP4 editor */
+#clipToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: var(--blue);
+  background: var(--selected);
+}
+#clipToggle:hover:enabled,
+#clipToggle[aria-expanded='true'] {
+  background: #d7e7ff;
+}
+#clipToggle svg {
+  width: 17px;
+  height: 17px;
+}
+#clipPanel {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.clipRow,
+.clipTime {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.clipRow strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+#clipPanel #clipClose,
+#clipPanel #wholeClip {
+  background: none;
+  color: var(--dim);
+}
+#clipPanel #clipClose {
+  width: 44px;
+  padding: 0;
+}
+#clipPanel #clipClose:hover,
+#clipPanel #wholeClip:hover {
+  color: var(--blue);
+  background: var(--soft);
+}
+.clipSettings {
+  gap: 10px 24px;
+  margin-top: 12px;
+}
+.clipTime {
+  gap: 8px;
+}
+.clipTime input {
+  width: 110px;
+  text-align: center;
+  padding: 7px 5px;
+}
+.clipTime input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+#clipPanel kbd {
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.1;
+  color: var(--dim);
+  margin-left: 4px;
+  padding: 1px 5px;
+  border: 1px solid #aeb9c4;
+  border-radius: 4px;
+}
+#clipDuration {
+  font-weight: 600;
+}
+#play,
+#renderClip,
+#saveVideo {
+  background: var(--blue);
+  color: white;
+}
+#play:enabled:hover,
+#renderClip:enabled:hover,
+#saveVideo:hover {
+  background: #0b4cae;
+}
+#play:enabled:active,
+#renderClip:enabled:active,
+#saveVideo:active {
+  background: #093f91;
+}
+#openVideo,
+#saveVideo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+}
+#saveVideo {
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+#clipTrack {
+  position: relative;
+  height: 48px;
+  margin: 6px 0;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.clipRail {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 10px;
+  top: 19px;
+  background: #dce1e8;
+  border-radius: 4px;
+}
+#clipBand {
+  position: absolute;
+  inset: 0;
+  background: #83b4f7;
+}
+#clipCursor {
+  position: absolute;
+  height: 24px;
+  top: -7px;
+  background: var(--ink);
+  width: 2px;
+}
+#clipTrack input {
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  pointer-events: none;
+}
+#clipTrack input::-webkit-slider-thumb {
+  pointer-events: all;
+  appearance: none;
+  background: var(--blue);
+  width: 24px;
+  height: 34px;
+  border-radius: 5px;
+  cursor: ew-resize;
+}
+#clipTrack input::-moz-range-thumb {
+  pointer-events: all;
+  background: var(--blue);
+  width: 24px;
+  height: 34px;
+  border: 0;
+  border-radius: 5px;
+  cursor: ew-resize;
+}
+#clipTrack input:focus-visible {
+  outline-offset: 3px;
+  z-index: 2;
+}
+#clipTrack input:focus-visible::-webkit-slider-thumb {
+  background: var(--ink);
+}
+#clipTrack input:focus-visible::-moz-range-thumb {
+  background: var(--ink);
+}
+#clipMarks {
+  position: absolute;
+  inset: 0 7px;
+  pointer-events: none;
+}
+#clipMarks i {
+  position: absolute;
+  top: 35px;
+  height: 3px;
+  background: var(--blue);
+  border-radius: 1px;
+}
+#clipJob {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#clipResult {
+  color: var(--dim);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#clipProgress {
+  min-width: 105px;
+  flex: 1;
+  height: 12px;
+}
+#clipError:not(:empty) {
+  padding-top: 9px;
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 899px) {
+  .clipRow {
+    gap: 8px;
+  }
+  .clipTime label {
+    width: 52px;
+  }
+  .clipSettings {
+    gap: 10px;
+  }
+  .clipTime {
+    flex: 1 1 270px;
+    min-width: 0;
+  }
+  #clipPanel .push {
+    margin-left: auto;
+  }
+  #clipPanel .clipRow small {
+    order: 5;
+    flex-basis: 100%;
+  }
+  #clipPanel kbd {
+    display: none;
+  }
+  #clipDuration {
+    margin: 0;
+  }
+  #clipJob a {
+    margin-left: 0;
+  }
+  #clipPanel .clipTime input,
+  #clipView {
+    flex: 1;
+    min-width: 105px;
+    padding-inline: 5px;
+  }
+  .clipTime button {
+    min-width: 100px;
+  }
+  #clipToggle {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 370px) {
+  #clipPanel button {
+    padding-inline: 8px;
+  }
+  #clipPanel .clipTime label {
+    width: 44px;
+  }
+  #clipPanel #previewClip svg {
+    display: none;
+  }
+}

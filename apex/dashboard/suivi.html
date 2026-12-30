@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Suivi des essais | Apex</title>
+    <link rel="stylesheet" href="/replay/clip.css" />
+    <style>
+      main {
+        width: min(1460px, 100%);
+        margin: auto;
+        padding: 28px 3vw 60px;
+      }
+      .row,
+      .filters,
+      #tabs,
+      #summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      time {
+        margin-left: auto;
+        color: var(--dim);
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 28px;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+        font-weight: 600;
+        margin: 0;
+      }
+      .row,
+      #summary {
+        justify-content: space-between;
+      }
+      #tabs {
+        margin: 20px 0 16px;
+        gap: 0 22px;
+        border-bottom: 1px solid var(--line);
+      }
+      #tabs button {
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        color: var(--dim);
+        padding: 10px 0;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      #tabs button:hover {
+        color: var(--ink);
+        border-color: #a6b0bd;
+      }
+      #tabs button[aria-pressed='true'] {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      #tabs b {
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .filters {
+        gap: 10px;
+      }
+      .filters input {
+        width: 300px;
+      }
+      #clear {
+        background: none;
+        color: var(--blue);
+        padding-inline: 6px;
+      }
+      #clear:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      #export {
+        color: var(--blue);
+        background: var(--selected);
+      }
+      #export:hover:enabled {
+        background: #d7e7ff;
+      }
+      #summary {
+        min-height: 48px;
+        gap: 4px;
+      }
+      #result {
+        color: var(--dim);
+        font-size: 14px;
+        margin: 0;
+      }
+      #summary:has(#result:empty) {
+        display: none;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+        border-collapse: separate;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 16px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+        overflow-wrap: anywhere;
+      }
+      th {
+        padding: 11px 14px;
+        background: var(--soft);
+        color: var(--dim);
+        font-size: 14px;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      th:first-child {
+        width: 22%;
+        border-top-left-radius: 8px;
+      }
+      th:nth-child(2) {
+        width: 14%;
+      }
+      th:nth-child(3) {
+        width: 27%;
+      }
+      th:nth-child(5) {
+        width: 13%;
+        border-top-right-radius: 8px;
+      }
+      tbody tr:hover,
+      tbody tr:target {
+        background: #f6f8fb;
+      }
+      td:first-child {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      small,
+      td a span {
+        display: block;
+        color: var(--dim);
+        font-size: 13px;
+        font-weight: 400;
+        margin: 4px 0 0;
+      }
+      td:first-child small {
+        margin: 0 0 4px;
+      }
+      td:last-child a {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 3px 6px;
+        font-weight: 600;
+      }
+      td:last-child a span {
+        margin: 0;
+      }
+      .status {
+        color: var(--dim);
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .status:before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        flex: none;
+      }
+      [data-state='À corriger'] {
+        color: var(--warn);
+      }
+      [data-state='En cours'] {
+        color: var(--blue);
+      }
+      [data-state='Sur place'] {
+        color: #8a5305;
+      }
+      [data-state='À vérifier'] {
+        color: #7040b6;
+      }
+      [data-state='Validé'] {
+        color: #087044;
+      }
+      #none {
+        padding: clamp(48px, 12vh, 132px) 0;
+        color: var(--dim);
+        text-align: center;
+        text-wrap: balance;
+      }
+      #none strong {
+        display: block;
+        font-weight: 600;
+        color: var(--ink);
+        font-size: 20px;
+        margin-bottom: 8px;
+      }
+      #none.error strong {
+        color: var(--warn);
+      }
+      #retry {
+        margin-top: 20px;
+      }
+      footer {
+        color: var(--dim);
+        font-size: 14px;
+        margin-top: 18px;
+      }
+      @media (max-width: 980px) {
+        main {
+          padding: 20px 16px 30px;
+        }
+        #tabs {
+          gap: 0 14px;
+        }
+        #tabs button {
+          font-size: 13px;
+        }
+        thead {
+          position: absolute;
+          height: 1px;
+          width: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        tbody,
+        table {
+          display: block;
+        }
+        tbody tr {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          border-top: 1px solid var(--line);
+          padding: 16px 0;
+          gap: 10px 12px;
+        }
+        tbody tr:hover {
+          background: none;
+        }
+        td {
+          display: block;
+          padding: 0;
+          border: 0;
+        }
+        td:nth-child(2) {
+          text-align: right;
+        }
+        td:nth-child(n + 3) {
+          grid-column: 1/-1;
+        }
+        td:nth-child(4):before {
+          content: 'Validation';
+          display: block;
+          color: var(--dim);
+          font-size: 13px;
+          margin-bottom: 3px;
+        }
+        td:last-child:empty {
+          display: none;
+        }
+        td:last-child a {
+          min-height: 44px;
+        }
+      }
+      @media (max-width: 780px) {
+        h1 {
+          font-size: 22px;
+        }
+        #tabs {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 0;
+          margin-top: 16px;
+        }
+        #tabs button {
+          flex-direction: column;
+          justify-content: center;
+          gap: 1px;
+          padding: 6px 0;
+        }
+        #tabs button[aria-pressed='true'] {
+          background: var(--selected);
+        }
+        .filters {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .filters input {
+          width: 100%;
+          grid-column: 1/-1;
+        }
+        .filters select {
+          width: 100%;
+          padding-inline: 7px;
+        }
+      }
+      @media (max-width: 600px) {
+        header {
+          flex-wrap: wrap;
+          row-gap: 0;
+        }
+        .brand {
+          min-height: 52px;
+        }
+        header time {
+          margin-left: 0;
+          width: 100%;
+          padding-bottom: 10px;
+        }
+        .row {
+          gap: 6px;
+        }
+        #export {
+          padding-inline: 10px;
+        }
+      }
+      @media (max-width: 370px) {
+        main {
+          padding-inline: 12px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        #export {
+          padding-inline: 6px;
+          font-size: 13px;
+        }
+        #tabs button {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg aria-hidden="true" width="28" height="21" viewBox="0 0 32 24">
+          <path d="M0 23 14 1h5L9 18h9l3 5zm21-17 11 17h-7l-7-12z" fill="#125dce" />
+        </svg>
+        <b class="mark">APEX</b>
+      </div>
+      <nav class="links" aria-label="Navigation principale">
+        <a href="/replay">Replay</a>
+        <span aria-current="page">Suivi</span>
+      </nav>
+      <time id="stamp" hidden></time>
+    </header>
+    <main>
+      <div class="row">
+        <h1>Suivi des essais</h1>
+        <button id="export" hidden disabled>Exporter en CSV</button>
+      </div>
+      <nav hidden id="tabs" aria-label="État des travaux"></nav>
+      <div class="filters" id="filters" hidden>
+        <input
+          id="search"
+          type="search"
+          placeholder="Rechercher un sujet ou un essai"
+          aria-label="Rechercher"
+        />
+        <select id="area" aria-label="Domaine">
+          <option value="">Tout domaine</option>
+        </select>
+        <select id="priority" aria-label="Priorité">
+          <option value="">Toute priorité</option>
+        </select>
+      </div>
+      <div id="summary">
+        <p id="result" role="status">Chargement du suivi…</p>
+        <button id="clear" hidden>Réinitialiser</button>
+      </div>
+      <table id="table" aria-label="Travaux et essais de validation" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Sujet</th>
+            <th scope="col">État et priorité</th>
+            <th scope="col">Dernier constat</th>
+            <th scope="col">Validation</th>
+            <th scope="col">Replay</th>
+          </tr>
+        </thead>
+        <tbody id="items"></tbody>
+      </table>
+      <div id="none" hidden>
+        <div id="message" role="status" aria-atomic="true"></div>
+        <button id="retry" hidden>Actualiser</button>
+      </div>
+      <footer hidden id="help">
+        Les priorités indiquent l’ordre des travaux. « Sur place » nécessite le G29 physique. Les liens
+        ouvrent le passage correspondant dans Replay.
+      </footer>
+    </main>
+    <script>
+      'use strict'
+      const $ = (id) => document.getElementById(id)
+      const labels = [
+        'Restants',
+        'En cours',
+        'À corriger',
+        'À vérifier',
+        'Sur place',
+        'À faire',
+        'Validé',
+        'Tous',
+      ]
+      const title = { Validé: 'Validés' }
+      const params = new URLSearchParams(location.search)
+      let state = labels.includes(params.get('etat')) ? params.get('etat') : 'Restants',
+        source = [],
+        visible = [],
+        day
+      const node = (tag, parent, value) => {
+        const a = document.createElement(tag)
+        if (value != null) a.textContent = value
+        parent.append(a)
+        return a
+      }
+      const fold = (t) =>
+        t
+          .toLocaleLowerCase('fr')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+      const matches = (q, s) => s === 'Tous' || (s === 'Restants' ? q.status !== 'Validé' : s === q.status)
+      const stamp = (s) =>
+        [Math.floor(s / 60), Math.floor(s % 60)].map((n) => String(n).padStart(2, '0')).join(':')
+      const href = (r) => '/replay#' + r.run + '@' + r.at
+      function show() {
+        const q = fold($('search').value.trim()),
+          area = $('area').value,
+          prior = $('priority').value
+        const base = source.filter(
+          (a) =>
+            (!area || a.area === area) &&
+            (!prior || prior === a.priority) &&
+            fold([a.title, a.finding, a.check, a.area, a.id, a.replay?.label].join(' ')).includes(q)
+        )
+        for (const a of $('tabs').children) {
+          a.setAttribute('aria-pressed', String(state === a.value))
+          a.lastChild.textContent = base.filter((r) => matches(r, a.value)).length
+        }
+        visible = base.filter((a) => matches(a, state))
+        $('result').textContent =
+          visible.length + ' sujet' + (visible.length > 1 ? 's' : '') + ' sur ' + source.length
+        $('table').hidden = !visible.length
+        $('export').disabled = !visible.length
+        $('none').hidden = Boolean(visible.length)
+        if (!visible.length) {
+          const filtered = q || area || prior
+          $('message').textContent = filtered
+            ? 'Aucun sujet ne correspond à ces filtres. Modifie la recherche ou réinitialise les filtres.'
+            : state === 'Restants'
+              ? 'Tous les sujets sont validés. Choisis « Validés » pour les consulter.'
+              : 'Aucun sujet dans cette catégorie. Choisis « Tous » pour voir les autres sujets.'
+        }
+        $('clear').hidden = !(q || area || prior || state !== 'Restants')
+        $('items').replaceChildren()
+        for (const a of visible) {
+          const tr = node('tr', $('items'))
+          tr.id = a.id
+          const name = node('td', tr)
+          node('small', name, a.area + ' / ' + a.id)
+          name.append(a.title)
+          const progress = node('td', tr)
+          const status = node('span', progress, a.status)
+          status.className = 'status'
+          status.dataset.state = a.status
+          node(
+            'small',
+            progress,
+            a.priority === 'Plus tard' ? a.priority : 'Priorité ' + a.priority.toLocaleLowerCase('fr')
+          )
+          node('td', tr, a.finding)
+          node('td', tr, a.check)
+          const link = node('td', tr)
+          const r = a.replay
+          if (r && /^\d{8}-\d{6}-drive$/.test(r.run) && Number.isFinite(r.at) && r.at >= 0) {
+            const h = node('a', link, r.label)
+            h.href = href(r)
+            node('span', h, stamp(r.at))
+            h.title = 'Voir ' + r.label + ' à ' + stamp(r.at)
+          }
+        }
+        const opts = new URLSearchParams()
+        if (state !== 'Restants') opts.set('etat', state)
+        if (area) opts.set('domaine', area)
+        if (prior) opts.set('priorite', prior)
+        if (q) opts.set('q', $('search').value)
+        history.replaceState(null, '', location.pathname + (opts.size ? '?' + opts : ''))
+      }
+      function controls() {
+        for (const label of labels) {
+          const button = node('button', $('tabs'), title[label] || label)
+          button.value = label
+          node('b', button)
+          button.onclick = () => {
+            state = label
+            show()
+          }
+        }
+        for (const [id, key, param] of [
+          ['area', 'area', 'domaine'],
+          ['priority', 'priority', 'priorite'],
+        ]) {
+          for (const v of new Set(source.map((r) => r[key]))) {
+            const option = node('option', $(id), v)
+            option.selected = v === params.get(param)
+          }
+          $(id).onchange = show
+        }
+        $('search').value = params.get('q') || ''
+        $('search').oninput = show
+        $('clear').onclick = () => {
+          state = 'Restants'
+          $('search').value = $('area').value = $('priority').value = ''
+          show()
+          $('search').focus()
+        }
+        $('export').onclick = () => {
+          const quote = (s) =>
+            '"' +
+            String(s)
+              .replace(/^([\s]*[=@+\-])/, "'$1")
+              .replaceAll('"', '""') +
+            '"'
+          const rows = [
+            ['ID', 'Domaine', 'Priorité', 'État', 'Sujet', 'Dernier constat', 'Validation', 'Replay'],
+            ...visible.map((a) => [
+              a.id,
+              a.area,
+              a.priority,
+              a.status,
+              a.title,
+              a.finding,
+              a.check,
+              a.replay ? location.origin + href(a.replay) : '',
+            ]),
+          ]
+          const data = rows.map((r) => r.map(quote).join(';')).join('\r\n')
+          const url = URL.createObjectURL(new Blob(['\ufeff', data], { type: 'text/csv;charset=utf-8' }))
+          const link = document.createElement('a')
+          link.href = url
+          link.download = 'Suivi-Apex-' + day + '.csv'
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(url), 2000)
+        }
+      }
+      function unavailable(title, message, failed = false) {
+        $('stamp').hidden =
+          $('tabs').hidden =
+          $('filters').hidden =
+          $('table').hidden =
+          $('help').hidden =
+          $('export').hidden =
+            true
+        $('export').disabled = true
+        $('result').textContent = ''
+        $('none').hidden = $('retry').hidden = false
+        $('none').classList.toggle('error', failed)
+        $('message').replaceChildren()
+        node('strong', $('message'), title)
+        $('message').append(message)
+      }
+      async function load() {
+        const restoreFocus = document.activeElement === $('retry')
+        $('none').hidden = $('retry').hidden = true
+        $('result').textContent = 'Chargement du suivi…'
+        try {
+          const r = await fetch('/replay/suivi.json', { cache: 'no-store' })
+          if (!r.ok) throw Error()
+          const data = await r.json()
+          if (!Array.isArray(data.items)) throw Error()
+          source = data.items
+          if (!source.length) {
+            unavailable(
+              'Aucun sujet de suivi',
+              'Les constats et les validations apparaîtront ici dès que le premier rapport sera disponible.'
+            )
+            return
+          }
+          day = data.date
+          $('stamp').dateTime = day + 'T' + data.time
+          $('stamp').textContent =
+            'Mis à jour le ' +
+            new Date(day + 'T12:00').toLocaleDateString('fr-FR', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            }) +
+            ' à ' +
+            data.time
+          $('tabs').replaceChildren()
+          for (const id of ['area', 'priority']) $(id).length = 1
+          controls()
+          show()
+          $('stamp').hidden =
+            $('tabs').hidden =
+            $('filters').hidden =
+            $('help').hidden =
+            $('export').hidden =
+              false
+        } catch {
+          unavailable('Suivi indisponible', 'Vérifie la connexion à Apex, puis actualise le suivi.', true)
+        } finally {
+          if (restoreFocus && document.activeElement === document.body) {
+            ;($('retry').hidden ? $('search') : $('retry')).focus()
+          }
+        }
+      }
+      $('retry').onclick = load
+      load()
+    </script>
+  </body>
+</html>

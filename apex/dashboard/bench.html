@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Apex | Test du G29</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #191c22;
+        font:
+          16px/1.45 'Segoe UI',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+        border-bottom: 1px solid #dce1e8;
+        padding-inline: 3vw;
+        font-weight: 750;
+        letter-spacing: 5px;
+        font-size: 18px;
+      }
+      h1 {
+        font-size: 1rem;
+        font-weight: 500;
+        letter-spacing: normal;
+        color: #535e6c;
+      }
+      main {
+        width: min(92%, 660px);
+        min-height: calc(100svh - 64px);
+        margin: auto;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 24px;
+        padding: 24px 0;
+      }
+      p {
+        margin: 0;
+        color: #535e6c;
+        text-wrap: balance;
+      }
+      #method {
+        color: #191c22;
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      #rim {
+        display: block;
+        width: 144px;
+        margin: 0 auto 8px;
+        transition: transform 0.1s;
+      }
+      #deg {
+        font-size: 3.75rem;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+      }
+      #status {
+        margin-top: 8px;
+      }
+      #status.armed {
+        color: #ac3424;
+        font-weight: 600;
+      }
+      #next {
+        font-size: 1.5rem;
+        line-height: 1.25;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #125dce;
+        text-wrap: balance;
+        min-height: 1.25em;
+        margin: 0;
+      }
+      .track {
+        height: 6px;
+        border-radius: 4px;
+        background: #e7ebf0;
+        margin-top: 16px;
+        overflow: hidden;
+      }
+      #bar {
+        height: 100%;
+        width: 0;
+        background: #125dce;
+      }
+      footer {
+        padding-top: 16px;
+        border-top: 1px solid #dce1e8;
+        color: #535e6c;
+        font-size: 15px;
+        text-wrap: balance;
+      }
+      ::selection {
+        color: white;
+        background: #125dce;
+      }
+      @media (max-height: 700px) {
+        header {
+          min-height: 52px;
+        }
+        main {
+          min-height: calc(100svh - 52px);
+          gap: 16px;
+          padding: 12px 0;
+        }
+        #rim {
+          width: 100px;
+        }
+        #deg {
+          font-size: 2.75rem;
+        }
+        #next {
+          font-size: 1.25rem;
+        }
+      }
+      @media (max-height: 480px) and (min-width: 560px) {
+        main {
+          display: grid;
+          grid-template-columns: 1fr 2fr;
+          align-content: center;
+          align-items: center;
+        }
+        .reading {
+          grid-row: 1/3;
+        }
+        footer {
+          grid-column: 1/-1;
+          padding-top: 8px;
+        }
+        #method {
+          font-size: 1rem;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #rim {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg width="28" height="21" viewBox="0 0 32 24" aria-hidden="true">
+        <path d="M0 23 14 1h5L9 18h9l3 5zm21-17 11 17h-7l-7-12z" fill="#125dce" />
+      </svg>
+      APEX
+      <h1>Test du G29</h1>
+    </header>
+    <main>
+      <div>
+        <p id="method">BeamNG en pause</p>
+        <p>Relâche les pédales. Attends « Prêt » avant d’appuyer sur L2. L3 interrompt le test.</p>
+      </div>
+      <div class="reading">
+        <svg viewBox="0 0 64 64" id="rim" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" fill="none" stroke="#232938" stroke-width="5" />
+          <path fill="#232938" d="M5 25Q32 17 59 25L59 32Q39 31 37 56L27 56Q25 31 5 32Z" />
+          <circle cx="32" cy="31" r="4" fill="white" />
+          <path d="M32 1v6" stroke="#125dce" stroke-width="4" />
+        </svg>
+
+        <div id="deg">—</div>
+        <p id="status">Lecture du volant</p>
+      </div>
+      <div>
+        <h2 id="next" aria-live="polite"></h2>
+        <div class="track"><div id="bar"></div></div>
+      </div>
+      <footer>Frein, L3, R3 ou F12 pour interrompre</footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      function set(id, text) {
+        if ($(id).textContent !== text) $(id).textContent = text
+      }
+      const fmt = (x, n = 2) => x.toFixed(n).replace('.', ',')
+      async function poll() {
+        try {
+          const response = await fetch('/state', { signal: AbortSignal.timeout(3000) })
+          if (!response.ok) throw Error()
+          const s = await response.json()
+          if (!s.mode) return
+          if (s.instance !== 'g29testV9') {
+            location.reload()
+            return
+          }
+          let method = s.mapping
+            ? 'Étalonnage, ±42° puis centre, 10 ms, 24 % maximum'
+            : s.position
+              ? 'Suivi de position, ±5°, impulsions de 10 ms, 24 % maximum'
+              : s.single
+                ? 'Une impulsion à 70 % pendant 10 ms, mains dégagées dès le relâchement'
+                : s.threshold
+                  ? 'Mesure de 1 à 30 %, arrêt au premier mouvement'
+                  : 'BeamNG en pause, un seul essai, ±5° à 4 %'
+          if (s.sweep) method = 'Mesure dans les deux sens, ±100° puis centre, 10 ms, 24 % maximum'
+          if (s.smooth)
+            method =
+              'Commande progressive, ' +
+              (s.sweep ? '±100°' : s.mapping ? '±42°' : '±5°') +
+              ', 20,5 % max, expiration 10 ms'
+          if (s.profile)
+            method = s.steps + ' paliers, jusqu’à ±180° puis retour au centre, 20,5 % max, expiration 10 ms'
+          if (s.fast) method = '9 paliers rapides, jusqu’à ±215° et 70°/s, 20,5 % max, expiration 10 ms'
+          if (s.velocity)
+            method = 'G29 physique, 9 paliers, jusqu’à 160°/s et ±180°, 24 % max, expiration 10 ms'
+          if (s.high_rate)
+            method = 'G29 physique, 10 paliers, jusqu’à 240°/s et ±180°, 30 % max, expiration 10 ms'
+
+          set('method', method)
+          const w = s.wheel
+          if (!s.done) {
+            $('rim').style.transform = 'rotate(' + -w.steering_deg + 'deg)'
+            set('deg', fmt(w.steering_deg) + '°')
+          }
+          $('status').classList.toggle('armed', w.armed && !s.done)
+          if (s.done) set('status', 'Moteur coupé, gauche ' + fmt(s.peak) + '°, droite ' + fmt(s.low) + '°')
+          else if (w.armed && s.mapping)
+            set(
+              'status',
+              'Jante dégagée, ' + fmt(w.velocity_deg_s, 1) + '°/s, ' + fmt(Math.abs(w.last_pulse), 1) + ' %'
+            )
+          else set('status', w.armed ? 'Moteur activé, garde la jante dégagée' : 'Moteur coupé')
+          set('next', s.message)
+          $('bar').style.width = w.arm_progress * 100 + '%'
+        } catch {
+          $('status').classList.remove('armed')
+          set('status', 'Test terminé ou connexion interrompue')
+          set('next', 'En attente du cockpit')
+          set('deg', '—')
+          $('rim').style.transform = 'none'
+          $('bar').style.width = '0'
+        } finally {
+          setTimeout(poll, 120)
+        }
+      }
+      poll()
+    </script>
+  </body>
+</html>

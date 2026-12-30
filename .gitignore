@@ -1,0 +1,64 @@
+# Local settings and credentials. configs/local.json is the shared default.
+/configs/private.*
+/configs/*.local.json
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+# Python environments, tests and packaging
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+
+# Simulator installation, extracted level data, audio and model downloads
+.artifacts/
+/BeamNG.tech*/
+/beam-user/
+/configs/maps/*.json
+/apex/sounds/
+*.onnx
+*.onnx.data
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.part
+
+# Recordings, replay exports, benchmarks and local notes
+runs/
+/outputs/
+/reports/
+drive.jsonl
+*.log
+*.err
+*.npz
+*.npy
+*.mp4
+
+# G29 native build products
+*.dll
+*.exe
+*.obj
+*.lib
+*.exp
+*.pdb

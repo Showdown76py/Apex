@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Apex | Connexion</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background: #f4f6f9;
+        color: #191c22;
+        font:
+          16px/1.45 'Segoe UI',
+          sans-serif;
+      }
+      main {
+        width: min(100%, 450px);
+        background: white;
+        padding: 36px;
+        border-radius: 12px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 750;
+        letter-spacing: 5px;
+        font-size: 18px;
+      }
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 28px 0 10px;
+      }
+      p {
+        color: #535e6c;
+        margin: 0 0 24px;
+        text-wrap: pretty;
+      }
+      label {
+        font-weight: 600;
+      }
+      input,
+      button {
+        width: 100%;
+        padding: 13px 8px;
+        border: 0;
+        border-radius: 8px;
+        font: inherit;
+      }
+      input {
+        margin: 8px 0 16px;
+        text-align: center;
+        border: 1px solid #838f9e;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        font-size: 1.25rem;
+        font-variant-numeric: tabular-nums;
+        color: inherit;
+        caret-color: #125dce;
+      }
+      input[aria-invalid='true'] {
+        border-color: #ac3424;
+      }
+      button {
+        color: white;
+        background: #125dce;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:enabled:hover {
+        background: #104da9;
+      }
+      button:enabled:active {
+        background: #113f85;
+      }
+      button:disabled {
+        background: #e7ebf0;
+        color: #535e6c;
+        cursor: wait;
+      }
+      #error {
+        color: #ac3424;
+      }
+      #error:not(:empty) {
+        margin-top: 12px;
+      }
+      :focus-visible {
+        outline: 3px solid #125dce;
+        outline-offset: 3px;
+      }
+      ::selection {
+        color: white;
+        background: #125dce;
+      }
+      @media (max-width: 480px), (max-height: 520px) {
+        body {
+          background: white;
+        }
+        main {
+          padding: 24px;
+        }
+        h1 {
+          margin-top: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg width="28" height="21" viewBox="0 0 32 24" aria-hidden="true">
+          <path d="M0 23 14 1h5L9 18h9l3 5zm21-17 11 17h-7l-7-12z" fill="#125dce" />
+        </svg>
+        APEX
+      </header>
+      <h1>Connecter cet appareil</h1>
+      <p>
+        Sur le PC de jeu, ouvre <b>Accès réseau</b> dans le cockpit et saisis ici le code à 10 caractères.
+      </p>
+      <form>
+        <label for="pair">Code du cockpit</label>
+        <input
+          id="pair"
+          required
+          maxlength="20"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          aria-describedby="error"
+        />
+        <button>Accéder au cockpit</button>
+        <div id="error" role="alert"></div>
+      </form>
+    </main>
+    <script>
+      const pair = document.getElementById('pair'),
+        error = document.getElementById('error'),
+        button = document.querySelector('button')
+      pair.oninput = () => {
+        pair.removeAttribute('aria-invalid')
+        error.textContent = ''
+      }
+      function invalid(message) {
+        pair.setAttribute('aria-invalid', 'true')
+        error.textContent = message
+        pair.focus()
+        pair.select()
+      }
+      document.querySelector('form').onsubmit = async (e) => {
+        e.preventDefault()
+        if (button.disabled) return
+        const code = pair.value.toUpperCase().replace(/[-\s]/g, '')
+        if (code.length !== 10) return invalid('Le code doit contenir 10 caractères.')
+        error.textContent = ''
+        button.disabled = true
+        pair.readOnly = true
+        button.textContent = 'Connexion…'
+        try {
+          const res = await fetch('/pair', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Apex-Pair': '1' },
+            body: JSON.stringify({ code }),
+            signal: AbortSignal.timeout(6000),
+          })
+          if (res.ok) {
+            location.reload()
+            return
+          }
+          if (res.status === 429) error.textContent = 'Attends un instant avant de réessayer.'
+          else invalid('Vérifie le code et la session sur le PC de jeu.')
+        } catch {
+          error.textContent = 'Cockpit inaccessible. Vérifie le réseau local et réessaie.'
+        }
+        button.disabled = false
+        pair.readOnly = false
+        button.textContent = 'Accéder au cockpit'
+      }
+    </script>
+  </body>
+</html>

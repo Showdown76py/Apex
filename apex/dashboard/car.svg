@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="apexCar" viewBox="-128 0 256 178" aria-hidden="true">
+  <defs>
+    <linearGradient id="pearl" x2="0" y2="1">
+      <stop stop-color="#f8fbff"/>
+      <stop offset=".18" stop-color="#c1ccda"/>
+      <stop offset=".4" stop-color="#f9fafb"/>
+      <stop offset=".52" stop-color="#dce3eb"/>
+      <stop offset=".59" stop-color="#99a9b9"/>
+      <stop offset=".7" stop-color="#fcfdff"/>
+      <stop offset=".9" stop-color="#b3bfce"/>
+      <stop offset="1" stop-color="#718196"/>
+    </linearGradient>
+    <linearGradient id="shoulder" x2="1" y2=".1">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".56" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".98" stop-color="#596b81" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".12" y2="1">
+      <stop stop-color="#1b2432"/>
+      <stop offset=".28" stop-color="#364456"/>
+      <stop offset="1" stop-color="#101722"/>
+    </linearGradient>
+    <radialGradient id="tireShade">
+      <stop stop-color="#0d1925" stop-opacity=".64"/>
+      <stop offset=".58" stop-color="#122236" stop-opacity=".33"/>
+      <stop offset="1" stop-color="#152a40" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trim" x2="0" y2="1">
+      <stop stop-color="#43505d"/>
+      <stop offset=".5" stop-color="#242b35"/>
+      <stop offset="1" stop-color="#111820"/>
+    </linearGradient>
+    <g id="mirrorTire">
+      <path d="M75 132h22v22q0 5-4 5H79q-4 0-4-4Z" fill="#141b24"/>
+      <path d="m88 72 8-7q-2-8 7-9l13-1q6 0 4 7l-4 6-21 7Z" fill="url(#trim)"/>
+      <path d="m98 65-1-3q0-4 6-5l13-1q5 0 2 6l-1 2Z" fill="url(#pearl)"/>
+    </g>
+    <g id="quarter">
+      <path d="m81 59 12 13q13 6 10 39l-2 23-8 9-6-4 6-37-4-14-28-1Z" fill="url(#shoulder)"/>
+      <path d="m63 36 18 30-10-9Z" fill="#243044"/>
+      <path d="m64 42 13 27 19 6-17 1-15-12Z" fill="#fff" opacity=".8"/>
+      <path d="m66 113 10 17 10 2m-26-18-7 11H0" fill="none" stroke="#64758a" opacity=".5"/>
+      <path d="m80 135 6-16 13-4-6 20Z" fill="url(#trim)"/>
+      <path d="m85 132 3-10 8-3-4 12Z" fill="#0f1822"/>
+      <path d="M73 144l5-4 17-3-5 5Z" fill="#ac2531"/>
+      <path d="m29 151 3-5 27-1 5 5Z" fill="#101620"/>
+      <path d="M102 91 61 98H15l6 10h45l35-6Z" fill="#501827"/>
+      <path d="M100 93 60 100H20l4 4h39l36-6Z" fill="currentColor"/>
+      <path d="m74 103 23-4-1 3-24 4Z" fill="currentColor"/>
+    </g>
+  </defs>
+
+  <ellipse rx="128" ry="19" cy="158" fill="url(#tireShade)"/>
+  <use href="#mirrorTire"/>
+  <use href="#mirrorTire" transform="scale(-1 1)"/>
+  <path d="M-91 148q-9-3-11-16l-3-31q-1-24 12-30l11-12 15-30Q-62 17-47 15Q0 8 47 15q15 2 20 14l15 30 11 12q13 6 12 30l-3 31q-2 13-11 16Z" fill="url(#pearl)" stroke="#6c7d91" stroke-width="1.5"/>
+  <path d="M-63 25Q-54 15 0 15t63 10q-24-5-63-4t-63 4" fill="white"/>
+  <path d="M-74 67-61 34Q-58 24-44 23Q0 18 44 23Q58 24 61 34L74 67Q0 77-74 67Z" fill="url(#glass)" stroke="#182330" stroke-width="2"/>
+  <path d="M-69 64-58 35Q-56 28-43 27Q1 23 43 27Q55 28 58 35L62 47Q-12 36-69 64Z" fill="#8296ac" opacity=".32"/>
+  <path d="M-69 28Q0 18 69 28l-6 6Q0 30-63 34Z" fill="#121922"/>
+  <path id="highStop" d="M-35 29h70v3h-70Z" fill="#571d24"/>
+  <path d="M-78 74Q0 82 78 74L62 81Q0 85-62 81Z" fill="#fff" opacity=".92"/>
+  <path d="M-105 89Q0 102 105 89L101 104 69 111Q0 115-69 111L-101 104Z" fill="url(#trim)"/>
+  <path d="M-101 131Q0 142 101 131L95 145 84 152Q0 156-84 152L-95 145Z" fill="url(#trim)"/>
+  <g id="tailPair" color="#e62f45">
+    <use href="#quarter"/>
+    <use href="#quarter" transform="scale(-1 1)"/>
+  </g>
+  <path id="turnLeft" d="m-101 93 35 6 8 1 4 5-44-6Z" fill="#ffb01c" opacity="0"/>
+  <path id="turnRight" d="m101 93-35 6-8 1-4 5 44-6Z" fill="#ffb01c" opacity="0"/>
+  <path d="M-7 106 0 97l7 9H4l-4-5-4 5Z" fill="#e1e9f4"/>
+  <rect x="-22" y="115" width="44" height="14" rx="2" fill="#f1f5fa" stroke="#919eae"/>
+  <text y="125" text-anchor="middle" fill="#1e2938" font-family="Arial, sans-serif" font-weight="700" font-size="9" letter-spacing="2">APEX</text>
+  <path d="M-72 148-55 140H55l17 8-19-4H-53Z" fill="#798592"/>
+</svg>

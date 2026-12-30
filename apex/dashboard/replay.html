@@ -1,0 +1,2291 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Replay | Apex</title>
+    <!-- Keep the tag in the exact form used by the export tests. -->
+    <!-- prettier-ignore -->
+    <meta name="replay-token" content="__EXPORT_TOKEN__">
+    <link rel="stylesheet" href="/replay/clip.css" />
+    <style>
+      main {
+        max-width: 1512px;
+        padding: 0 3vw 32px;
+        margin: auto;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font: inherit;
+      }
+      h2 {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      label,
+      aside,
+      small,
+      .dim {
+        font-size: 13px;
+        color: var(--dim);
+      }
+      aside,
+      #reason,
+      #decision {
+        overflow-wrap: anywhere;
+      }
+      .push {
+        margin-left: auto;
+      }
+      .row,
+      .controls,
+      .legend,
+      .toolbar,
+      #caption {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .toolbar {
+        margin-left: auto;
+        flex: 1;
+        justify-content: flex-end;
+        gap: 8px;
+        min-width: 0;
+      }
+      #run {
+        flex: 1;
+        max-width: 580px;
+      }
+      #filter {
+        max-width: 210px;
+      }
+      #refresh svg {
+        display: none;
+      }
+      #notice:not(:empty) {
+        text-align: center;
+        padding: clamp(54px, 16vh, 160px) 0;
+        color: var(--dim);
+        text-wrap: balance;
+      }
+      #notice strong {
+        display: block;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 20px;
+        margin-bottom: 8px;
+      }
+      #notice.error strong,
+      .error {
+        color: var(--warn);
+      }
+      #caption {
+        gap: 8px 16px;
+      }
+      #caption:has(#chapters:not([hidden])),
+      #caption:has(#note:not(:empty)) {
+        padding-top: 12px;
+      }
+      #caption aside {
+        flex: 1 1 270px;
+      }
+      #caption aside:empty,
+      .badge:empty,
+      #refState:empty {
+        display: none;
+      }
+      #chapters {
+        max-width: min(100%, 325px);
+        color: var(--blue);
+      }
+      .hero {
+        padding: 14px 0;
+        gap: 24px;
+      }
+      .hero > div {
+        min-width: 0;
+      }
+      .hero b {
+        font-size: 19px;
+        font-weight: 600;
+        display: block;
+      }
+      .hero #speed {
+        font-size: 44px;
+        line-height: 1.1;
+        display: inline;
+        font-weight: 450;
+        letter-spacing: -0.03em;
+      }
+      #replayLamps {
+        color: #087044;
+        font-size: 14px;
+      }
+      .hero .mode {
+        flex: 1 1 150px;
+        overflow-wrap: anywhere;
+      }
+      #signal {
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.82fr) minmax(0, 1fr);
+        column-gap: 20px;
+      }
+      article {
+        min-width: 0;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+        background: #edf1f5;
+        overflow: hidden;
+        border-radius: 12px;
+      }
+      .video {
+        background: #121923;
+        color: white;
+      }
+      #image {
+        width: 100%;
+        aspect-ratio: 2;
+        object-fit: contain;
+        display: block;
+      }
+      #missing {
+        position: absolute;
+        inset: 0;
+        text-align: center;
+        align-content: center;
+        color: #e3eaf3;
+        background: #121923;
+        padding: 16px;
+      }
+      #missing:empty {
+        display: none;
+      }
+      .badge,
+      #views span {
+        position: absolute;
+        background: #121923;
+        color: white;
+        border-radius: 4px;
+        padding: 3px 7px;
+        font-size: 12px;
+        left: 10px;
+        top: 10px;
+      }
+      #age {
+        top: auto;
+        bottom: 10px;
+      }
+      #views {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin-top: 9px;
+        gap: 8px;
+      }
+      #views.pair {
+        grid-template-columns: repeat(2, minmax(0, 170px));
+      }
+      #views button {
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+        aspect-ratio: 1.8;
+        background: #283344;
+        color: white;
+        border: 0;
+        width: 100%;
+      }
+      #views img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+      }
+      #views span {
+        top: auto;
+        bottom: 4px;
+        left: 4px;
+        padding: 1px 5px;
+      }
+      #views button:hover {
+        outline: 2px solid #738095;
+        outline-offset: 1px;
+      }
+      #views button[aria-pressed='true'] {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+      }
+      #views button[aria-pressed='true'] span {
+        background: var(--blue);
+      }
+      #views button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      .right {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        grid-area: 1/2;
+      }
+      .right figure {
+        flex: 1;
+        min-height: 260px;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #scale {
+        color: var(--dim);
+        background: white;
+        left: 8px;
+        top: 8px;
+      }
+      #overview {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        background: white;
+        border-color: #c1cad5;
+        padding: 6px 11px;
+      }
+      #overview:hover,
+      #overview[aria-pressed='true'],
+      #detail[aria-pressed='true'] {
+        background: var(--selected);
+        color: var(--blue);
+        border-color: var(--blue);
+      }
+      .legend {
+        gap: 4px 14px;
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .legend i,
+      #comparison label:before {
+        display: inline-block;
+        width: 17px;
+        border-top: 3px solid var(--blue);
+        vertical-align: middle;
+        margin-right: 6px;
+      }
+      .legend .white {
+        border-color: #263444;
+        border-top-style: dashed;
+      }
+      .legend .orange {
+        border-color: #ae530d;
+      }
+      .legend .future {
+        border-color: #677589;
+        border-top-style: dashed;
+      }
+      #comparison {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      #comparison select {
+        flex: 1;
+      }
+      #comparison button {
+        flex: none;
+        padding: 6px 10px;
+      }
+      #comparison label,
+      #reference.selected,
+      #refState {
+        color: #7040b6;
+      }
+      #comparison label:before {
+        content: '';
+        border-color: currentColor;
+      }
+      .timeline,
+      #clipPanel {
+        grid-column: 1/-1;
+        min-width: 0;
+      }
+      .timeline {
+        padding: 4px 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .rail {
+        position: relative;
+        height: 44px;
+      }
+      #markers {
+        position: absolute;
+        inset: 0 7px;
+        pointer-events: none;
+      }
+      #markers i {
+        position: absolute;
+        width: 2px;
+        height: 7px;
+        top: 3px;
+        background: var(--blue);
+      }
+      #bar {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        margin: 0;
+        height: 100%;
+        padding: 0;
+      }
+      #bar:enabled {
+        cursor: pointer;
+      }
+      .controls {
+        gap: 8px;
+      }
+      .planSteps {
+        display: contents;
+      }
+      #play {
+        min-width: 94px;
+      }
+      #back,
+      #next,
+      #swap {
+        width: 44px;
+      }
+      #back,
+      #next,
+      #swap,
+      #play,
+      #previewClip,
+      #clipClose {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      .icon {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .pauseIcon,
+      .playing .playIcon {
+        display: none;
+      }
+      .playing .pauseIcon {
+        display: block;
+      }
+      #clock {
+        margin: 0 6px;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .bottom {
+        padding: 18px 0;
+        grid-template-columns: 1.3fr 1fr 1fr;
+        gap: 24px;
+      }
+      .bar {
+        height: 6px;
+        background: #dce1e8;
+        border-radius: 4px;
+        overflow: hidden;
+        flex: 1;
+      }
+      .bar div {
+        height: 100%;
+        width: 0;
+        background: var(--blue);
+      }
+      .bar #brakeBar {
+        background: var(--warn);
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0;
+      }
+      .meter label {
+        width: 43px;
+      }
+      .meter span {
+        width: 50px;
+        text-align: right;
+      }
+      #reason {
+        max-height: 120px;
+        overflow: auto;
+      }
+      #delay {
+        margin-top: 6px;
+      }
+      #events {
+        display: grid;
+        gap: 2px;
+        max-height: 144px;
+        overflow: auto;
+      }
+      #events button {
+        background: transparent;
+        text-align: left;
+        padding: 5px 6px;
+        font-size: 14px;
+        font-weight: 400;
+        min-height: 32px;
+        overflow-wrap: anywhere;
+      }
+      #events button:hover {
+        background: var(--soft);
+      }
+      #events button:focus-visible {
+        outline-offset: -2px;
+      }
+      #tracking {
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+      }
+      #tracking h2 {
+        margin: 0;
+      }
+      #tracking figure {
+        height: 132px;
+        margin: 9px 0;
+      }
+      #angles {
+        cursor: crosshair;
+      }
+      #cursor {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 1px;
+        background: var(--ink);
+        pointer-events: none;
+      }
+      @media (max-height: 820px) and (min-width: 900px) {
+        main {
+          max-width: 1220px;
+        }
+        .hero {
+          padding: 9px 0;
+        }
+        .hero #speed {
+          font-size: 38px;
+        }
+        .timeline {
+          padding: 2px 0 10px;
+        }
+        .right figure {
+          min-height: 200px;
+        }
+      }
+      @media (max-width: 1140px) {
+        header {
+          flex-wrap: wrap;
+          gap: 0 12px;
+        }
+        .brand {
+          min-height: 52px;
+        }
+        .toolbar {
+          flex-basis: 100%;
+          padding: 0 0 10px;
+        }
+        #run {
+          max-width: none;
+        }
+        .hero {
+          gap: 16px;
+        }
+      }
+      @media (max-width: 899px) {
+        main {
+          padding: 0 16px 24px;
+        }
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .right {
+          grid-area: auto;
+          margin-top: 16px;
+        }
+        .right figure {
+          min-height: 300px;
+        }
+        .bottom {
+          gap: 18px;
+        }
+        .bottom article + article {
+          border-top: 1px solid var(--line);
+          padding-top: 16px;
+        }
+        #events button {
+          min-height: 44px;
+        }
+        #views.pair {
+          grid-template-columns: repeat(2, minmax(0, 200px));
+        }
+        #info,
+        #gap {
+          margin-left: 0;
+        }
+        #info {
+          flex-basis: 100%;
+        }
+        #runLabel {
+          display: none;
+        }
+      }
+      @media (max-width: 730px) {
+        .toolbar {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto auto;
+          grid-template-areas: 'filter refresh export' 'run run run';
+        }
+        #refresh {
+          width: 44px;
+          padding: 0;
+          display: grid;
+          place-items: center;
+        }
+        #refresh span {
+          display: none;
+        }
+        #refresh svg {
+          display: block;
+        }
+        #filter {
+          max-width: none;
+          grid-area: filter;
+        }
+        #run {
+          grid-area: run;
+        }
+        #refresh {
+          grid-area: refresh;
+        }
+        #clipToggle {
+          grid-area: export;
+        }
+        .hero {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px 6px;
+          padding: 12px 0;
+        }
+        .hero .push {
+          margin-left: 0;
+        }
+        .hero b {
+          font-size: 16px;
+        }
+        .hero #speed {
+          font-size: 34px;
+        }
+        .hero label {
+          font-size: 12px;
+        }
+        .hero > div {
+          align-self: start;
+        }
+        .hero .mode {
+          align-self: center;
+        }
+        #views:not(.pair) {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #views.pair {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .controls {
+          display: grid;
+          grid-template-columns: 94px 44px 44px minmax(0, 1fr);
+        }
+        #clock {
+          text-align: right;
+          margin: 0;
+        }
+        .planSteps {
+          display: flex;
+          gap: 8px;
+          grid-column: 2/-1;
+        }
+        .planSteps button {
+          flex: 1;
+        }
+        .controls button {
+          padding-inline: 6px;
+        }
+        #info {
+          grid-column: 1/-1;
+        }
+        #chapters {
+          max-width: 100%;
+          width: 100%;
+        }
+        #comparison {
+          flex-wrap: wrap;
+        }
+        #comparison label {
+          width: 100%;
+        }
+      }
+      @media (max-width: 420px) {
+        main,
+        header {
+          padding-inline: 12px;
+        }
+        .hero {
+          grid-template-columns: 1.15fr 1fr 1fr;
+        }
+        #age {
+          font-size: 12px;
+          bottom: 6px;
+          left: 6px;
+        }
+        .legend {
+          gap: 6px 10px;
+        }
+      }
+      @media (max-width: 379px) {
+        #clipToggle svg {
+          display: none;
+        }
+        .links > * {
+          padding: 0 4px;
+        }
+        .mark {
+          letter-spacing: 3px;
+        }
+        #clock {
+          grid-area: 2/1/3/5;
+          text-align: center;
+        }
+        #rate {
+          grid-area: 1/4;
+          justify-self: end;
+        }
+        .planSteps {
+          grid-column: 1/-1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg aria-hidden="true" width="28" height="21" viewBox="0 0 32 24">
+          <path d="M0 23 14 1h5L9 18h9l3 5zm21-17 11 17h-7l-7-12z" fill="#125dce" />
+        </svg>
+        <b class="mark">APEX</b>
+      </div>
+      <nav class="links" aria-label="Navigation principale">
+        <a __DIRECT__ href="/">Direct</a>
+        <h1 aria-current="page">Replay</h1>
+        <a href="/replay/suivi" title="Suivre les correctifs et les essais">Suivi</a>
+      </nav>
+      <div class="toolbar">
+        <select id="filter" aria-label="Filtrer les essais" disabled>
+          <option>Tous les essais</option>
+        </select>
+        <label for="run" id="runLabel">Essai</label>
+        <select id="run" aria-label="Choisir un essai" disabled>
+          <option>Choisir un essai</option>
+        </select>
+        <button
+          id="refresh"
+          title="Rafraîchir les enregistrements"
+          aria-label="Actualiser les enregistrements"
+        >
+          <svg aria-hidden="true" class="icon" viewBox="0 0 20 20">
+            <path d="M2 3v5h5M2 8a8 8 0 1 1 1 7" />
+          </svg>
+          <span>Actualiser</span>
+        </button>
+        <button type="button" id="clipToggle" aria-expanded="false" aria-controls="clipPanel" disabled>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M10 2v10m-4-4 4 4 4-4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+          </svg>
+          <span id="clipLabel">Export MP4</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <div id="notice" role="status" aria-atomic="true">Chargement des essais…</div>
+      <div id="stage" hidden>
+        <div id="caption">
+          <select id="chapters" aria-label="Moments clés du trajet" hidden></select>
+          <aside id="note"></aside>
+        </div>
+        <div class="row hero">
+          <div><b id="speed">–</b> <small>km/h</small> <b id="replayLamps"></b></div>
+          <div><label>Cible</label><b id="target">–</b></div>
+          <div class="mode">
+            <b id="mode"></b>
+            <aside id="status"></aside>
+            <aside id="signal"></aside>
+          </div>
+          <div class="push"><label>Distance autonome</label><b id="distance">–</b></div>
+          <div><label>Plans acceptés</label><b id="plans">–</b></div>
+          <div><label>Temps réel ×</label><b id="rtf">–</b></div>
+        </div>
+        <div class="grid">
+          <article>
+            <figure class="video">
+              <img id="image" alt="" />
+              <div id="missing" role="status"></div>
+              <span class="badge" id="cam"></span><span class="badge" id="age"></span>
+            </figure>
+            <div id="views" role="group" aria-label="Caméras"></div>
+          </article>
+
+          <div class="timeline">
+            <div class="rail">
+              <div id="markers"></div>
+              <div id="clipMarks" hidden><i></i></div>
+              <input
+                id="bar"
+                type="range"
+                min="0"
+                max="0"
+                value="0"
+                step="1"
+                aria-label="Position dans l’essai"
+              />
+            </div>
+            <div class="controls">
+              <button id="play">
+                <svg aria-hidden="true" class="icon playIcon" viewBox="0 0 20 20">
+                  <path d="M5 3l11 7-11 7z" />
+                </svg>
+                <svg aria-hidden="true" class="icon pauseIcon" viewBox="0 0 20 20">
+                  <path d="M7 4v12m6-12v12" />
+                </svg>
+                <span id="playLabel">Lire</span>
+              </button>
+              <button id="back" title="Pas précédent (←)" aria-label="Pas précédent">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 20 20">
+                  <path d="M12 5l-5 5 5 5" />
+                </svg>
+              </button>
+              <button id="next" title="Pas suivant (→)" aria-label="Pas suivant">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M8 5l5 5-5 5" /></svg>
+              </button>
+              <span id="clock">–</span>
+              <select id="rate" aria-label="Vitesse de lecture">
+                <option value=".25">× 0,25</option>
+                <option value=".5">× 0,5</option>
+                <option value="1" selected>× 1</option>
+                <option value="2">× 2</option>
+              </select>
+              <div class="planSteps">
+                <button id="prevPlan">Plan précédent</button>
+                <button id="nextPlan">Plan suivant</button>
+              </div>
+              <aside id="info" class="push"></aside>
+            </div>
+          </div>
+          <section id="clipPanel" aria-label="Export du trajet en MP4" hidden>
+            <div class="clipRow">
+              <strong>Clip MP4</strong>
+              <small>720p à 20 i/s, vitesse réelle avec télémétrie</small>
+              <button type="button" id="wholeClip" class="push">Trajet entier</button>
+              <button type="button" id="clipClose" aria-label="Fermer l’éditeur de clip">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 20 20">
+                  <path d="M5 5l10 10M5 15L15 5" />
+                </svg>
+              </button>
+            </div>
+            <div class="clipRow clipSettings">
+              <div class="clipTime">
+                <label for="clipIn">Début</label>
+                <input
+                  id="clipIn"
+                  value="00:00,000"
+                  spellcheck="false"
+                  autocomplete="off"
+                  title="Minutes et secondes, ou secondes seules"
+                />
+                <button id="clipHereIn" type="button" title="Définir le début à la position de lecture (I)">
+                  Début ici <kbd>I</kbd>
+                </button>
+              </div>
+              <div class="clipTime">
+                <label for="clipOut">Fin</label>
+                <input
+                  id="clipOut"
+                  value="00:00,000"
+                  spellcheck="false"
+                  autocomplete="off"
+                  title="Minutes et secondes, ou secondes seules"
+                />
+                <button id="clipHereOut" type="button" title="Définir la fin à la position de lecture (O)">
+                  Fin ici <kbd>O</kbd>
+                </button>
+              </div>
+              <span class="clipTime">
+                <label for="clipView">Caméra</label>
+                <select id="clipView"></select>
+              </span>
+              <span id="clipDuration" class="push"></span>
+            </div>
+            <div id="clipTrack">
+              <div class="clipRail">
+                <div id="clipBand"></div>
+                <span id="clipCursor"></span>
+              </div>
+              <input
+                id="clipStart"
+                aria-label="Début du clip"
+                type="range"
+                min="0"
+                max="1"
+                step=".001"
+                value="0"
+              />
+              <input
+                id="clipEnd"
+                aria-label="Fin du clip"
+                type="range"
+                min="0"
+                max="1"
+                step=".001"
+                value="1"
+              />
+            </div>
+            <div class="clipRow">
+              <button id="previewClip" type="button">
+                <svg aria-hidden="true" class="icon playIcon" viewBox="0 0 20 20">
+                  <path d="M5 3l11 7-11 7z" />
+                </svg>
+                <svg aria-hidden="true" class="icon pauseIcon" viewBox="0 0 20 20">
+                  <path d="M7 4v12m6-12v12" />
+                </svg>
+                <span id="previewLabel">Lire l’extrait</span>
+              </button>
+              <small>Déplace les repères ou saisis la durée en minutes et secondes.</small>
+              <button id="renderClip" type="button" class="push">Créer le MP4</button>
+            </div>
+            <div id="clipError" role="alert"></div>
+            <div id="clipJob" class="clipRow" hidden>
+              <select
+                id="clipHistory"
+                hidden
+                aria-label="Vidéos exportées de ce trajet"
+                title="Vidéos exportées de ce trajet"
+              ></select>
+              <span id="clipResult" role="status"></span>
+              <progress id="clipProgress" max="1" aria-label="Avancement de l’export"></progress>
+              <button id="cancelClip" type="button">Annuler</button>
+              <a id="openVideo" target="_blank" rel="noopener" class="push" hidden>
+                Voir la vidéo
+                <svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="M5 15L15 5M6 5h9v9" /></svg>
+              </a>
+              <a id="saveVideo" download hidden>Télécharger</a>
+            </div>
+          </section>
+          <article class="right">
+            <figure>
+              <canvas id="canvas" aria-label="Trajectoire proposée et déplacement mesuré"></canvas>
+              <span class="badge" id="scale"></span>
+              <button type="button" id="overview">Parcours</button>
+            </figure>
+            <div id="routeKey" class="legend" hidden>
+              <span><i></i>Autonome</span>
+              <span><i class="orange"></i>Hors autonomie</span>
+              <span><i class="future"></i>Suite du trajet</span>
+            </div>
+            <div id="comparison" hidden>
+              <label for="reference">Comparer</label>
+              <select id="reference" aria-label="Comparer avec le trajet enregistré"></select>
+              <button
+                type="button"
+                id="swap"
+                disabled
+                title="Ouvrir l’autre essai au passage le plus proche"
+                aria-label="Inverser les deux trajets"
+              >
+                <svg aria-hidden="true" class="icon" viewBox="0 0 20 20">
+                  <path d="M3 6h14l-3-3M17 14H3l3 3" />
+                </svg>
+              </button>
+              <button type="button" id="detail" aria-pressed="false">Zoom</button>
+            </div>
+            <small id="refState" role="status"></small>
+            <div class="legend" id="localKey">
+              <span><i></i><span id="model">Plan</span></span>
+              <span><i class="white"></i>Trajet mesuré</span>
+              <span><i class="orange"></i>Trafic</span>
+            </div>
+          </article>
+        </div>
+        <div class="grid bottom">
+          <article>
+            <h2 id="planTitle"></h2>
+            <div id="decision" class="error"></div>
+            <div id="reason"></div>
+            <aside id="delay"></aside>
+          </article>
+          <article>
+            <h2 id="nav">Commandes mesurées</h2>
+            <div class="meter">
+              <label>Gaz</label>
+              <div class="bar"><div id="gasBar"></div></div>
+              <span id="gas"></span>
+            </div>
+            <div class="meter">
+              <label>Frein</label>
+              <div class="bar"><div id="brakeBar"></div></div>
+              <span id="brake"></span>
+            </div>
+            <aside id="angle"></aside>
+          </article>
+          <article>
+            <h2>Événements</h2>
+            <div id="events"></div>
+          </article>
+        </div>
+        <section id="tracking" hidden>
+          <div class="row">
+            <h2>Synchronisation du volant</h2>
+            <div class="legend">
+              <span><i></i>BeamNG</span>
+              <span><i class="orange"></i><span id="wheelName">G29</span></span>
+            </div>
+            <output id="gap" class="push"></output>
+          </div>
+          <figure>
+            <canvas
+              id="angles"
+              aria-label="Angles pendant le couplage, cliquer pour revoir un instant"
+            ></canvas>
+            <div id="cursor"></div>
+          </figure>
+          <aside id="quality"></aside>
+        </section>
+      </div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        put = (id, v) => ($(id).textContent = v),
+        fmt = (n, k = 1) =>
+          n == null
+            ? '–'
+            : (Number(n.toFixed(k)) || 0).toLocaleString('fr-FR', {
+                minimumFractionDigits: k,
+                maximumFractionDigits: k,
+              })
+      const names = {
+        narrow: 'Avant étroit',
+        wide: 'Avant large',
+        front_wide: 'Avant',
+        front_tele: 'Télé',
+        cross_left: 'Gauche',
+        cross_right: 'Droite',
+        rear_left: 'Arr. G',
+        rear_right: 'Arr. D',
+      }
+      let current = null,
+        data = null,
+        idx = 0,
+        playing = false,
+        chosen = 'front_wide',
+        runs = [],
+        seq = 0,
+        anchor = 0,
+        start = 0
+      function at(arr, t, get = (x) => x) {
+        let lo = 0,
+          hi = arr.length
+        while (lo < hi) {
+          const m = (lo + hi) >> 1
+          if (get(arr[m]) <= t + 1e-5) lo = m + 1
+          else hi = m
+        }
+        return lo - 1
+      }
+      function time(t) {
+        return fmt(Math.max(0, t - data.ticks[0].t), 2) + ' s'
+      }
+      function pause() {
+        playing = false
+        $('play').classList.remove('playing')
+        put('playLabel', 'Lire')
+        window.replayClip?.paused()
+      }
+      function jump(i) {
+        pause()
+        show(i)
+      }
+      let coupled = null
+      const rimName = () => (data?.virtual_rim ? 'G29 simulé' : 'G29')
+      const recordedWheel = (w) => w && (data?.virtual_rim ? w.virtual : w.connected && !w.virtual)
+      function buildAngles() {
+        const ticks = data.ticks,
+          active = (s) =>
+            !s.terminal &&
+            s.wheel?.armed &&
+            recordedWheel(s.wheel) &&
+            Number.isFinite(s.wheel.steering_deg) &&
+            Number.isFinite(s.steer)
+        const a = ticks.filter(active),
+          errors = a
+            .filter((s) => !s.wheel.synchronizing)
+            .map((s) => Math.abs(s.steer - s.wheel.steering_deg))
+            .sort((x, y) => x - y)
+        coupled = null
+        $('tracking').hidden = a.length < 2 || !errors.length || a.at(-1).t <= a[0].t
+        if ($('tracking').hidden) return
+        const t0 = a[0].t,
+          t1 = a.at(-1).t,
+          span = t1 - t0
+        const c = $('angles'),
+          g = c.getContext('2d'),
+          w = c.clientWidth,
+          h = c.clientHeight
+        c.width = w * 2
+        c.height = h * 2
+        g.scale(2, 2)
+        const bound =
+          Math.ceil(
+            a.reduce((mx, s) => Math.max(mx, Math.abs(s.steer), Math.abs(s.wheel.steering_deg)), 1) / 10
+          ) * 10
+        const x = (t) => 44 + ((w - 56) * (t - t0)) / span,
+          y = (v) => h / 2 - 9 - (v * (h - 44)) / (2 * bound)
+        coupled = { x, t0, t1 }
+        g.font = '11px Segoe UI'
+        g.fillStyle = '#535e6c'
+        g.strokeStyle = '#cad2dc'
+        g.textAlign = 'right'
+        for (const v of [-bound, 0, bound]) {
+          g.fillText(v + '°', 39, y(v) + 3)
+          g.beginPath()
+          g.moveTo(44, y(v))
+          g.lineTo(w - 12, y(v))
+          g.stroke()
+        }
+        const n = Math.max(1, Math.floor(w / 125))
+        for (let i = 0; i <= n; i++) {
+          const t = t0 + (span * i) / n
+          g.textAlign = i === n ? 'right' : i === 0 ? 'left' : 'center'
+          g.fillText(time(t), x(t), h - 5)
+        }
+        for (const physical of [false, true]) {
+          let prev = null
+          g.strokeStyle = physical ? '#ae530d' : '#125dce'
+          g.lineWidth = physical ? 1.8 : 3
+          g.setLineDash(physical ? [6, 3] : [])
+          g.beginPath()
+          for (const s of ticks) {
+            if (!active(s)) {
+              prev = null
+              continue
+            }
+            const v = physical ? s.wheel.steering_deg : s.steer
+            if (!prev || s.t - prev.t > 0.15) g.moveTo(x(s.t), y(v))
+            else g.lineTo(x(s.t), y(v))
+            prev = s
+          }
+          g.stroke()
+        }
+        const quant = (p) => {
+          const k = (errors.length - 1) * p,
+            i = Math.floor(k)
+          return errors[i] + (k - i) * ((errors[i + 1] ?? errors[i]) - errors[i])
+        }
+        put(
+          'quality',
+          'Écart absolu après synchronisation, médiane ' +
+            fmt(quant(0.5), 2) +
+            '°, 95ᵉ centile ' +
+            fmt(quant(0.95), 2) +
+            '°, maximum ' +
+            fmt(errors.at(-1), 2) +
+            '°'
+        )
+        c.onclick = (e) => {
+          if (data && coupled) seek(t0 + span * Math.min(1, Math.max(0, (e.offsetX - 44) / (w - 56))))
+        }
+      }
+      function showFrame(s) {
+        for (let k in names) {
+          let a = data.frames[k] || [],
+            t = a[Math.max(0, at(a, s.t))],
+            img = $(k),
+            b = img.parentElement
+          b.hidden = !a.length
+          if (!a.length) continue
+          b.setAttribute('aria-pressed', String(k === chosen))
+          b.disabled = t == null
+          const url = t != null ? '/replay/frame/' + current.id + '/' + k + '/' + t : ''
+          if (img.dataset.url !== url) {
+            img.dataset.url = url
+            if (url) {
+              img.src = url
+              img.style.visibility = 'visible'
+            } else {
+              img.removeAttribute('src')
+              img.style.visibility = 'hidden'
+            }
+          }
+          if (k === chosen) {
+            put('cam', names[k])
+            put(
+              'age',
+              url
+                ? t > s.t + 1e-5
+                  ? 'Première image à ' + time(t)
+                  : s.t - t > 0.55
+                    ? 'Dernière image disponible à ' + time(t)
+                    : 'Capture à ' + time(t) + ', âge ' + fmt(Math.max(0, s.t - t), 2) + ' s'
+                : ''
+            )
+            if ($('image').dataset.url !== url) {
+              put('missing', url ? '' : 'Aucune image à cet instant')
+              $('image').alt = names[k]
+              $('image').dataset.url = url
+              if (url) $('image').src = url
+              else $('image').removeAttribute('src')
+            }
+          }
+        }
+      }
+      for (const [k, v] of Object.entries(names)) {
+        let el = document.createElement('button'),
+          img = document.createElement('img'),
+          label = document.createElement('span')
+        img.id = k
+        img.alt = ''
+        img.onerror = () => {
+          img.style.visibility = 'hidden'
+        }
+        img.onload = () => {
+          img.style.visibility = 'visible'
+        }
+        label.textContent = v
+        el.title = v
+        el.append(img, label)
+        el.onclick = () => {
+          if (data) {
+            chosen = k
+            showFrame(data.ticks[idx])
+            window.replayClip?.camera()
+          }
+        }
+        $('views').append(el)
+      }
+      $('image').onerror = () => {
+        if ($('image').dataset.url) {
+          put('age', '')
+          put('missing', 'Image indisponible')
+        }
+      }
+      // The overview draws only recorded motion, on the optional static road graph.
+      // Cache the projection so playback does not rebuild thousands of roads per tick.
+      const viewParams = new URLSearchParams(location.search)
+      let routeMode = viewParams.get('view') === 'map',
+        routeLayer = null,
+        detail = viewParams.get('zoom') === '1'
+      let reference = viewParams.get('compare') || '',
+        refFetch = null,
+        refPoints = null
+      function mapLink() {
+        const url = new URL(location.href)
+        for (const [key, value] of [
+          ['view', routeMode ? 'map' : ''],
+          ['compare', reference],
+          ['zoom', detail ? '1' : ''],
+        ]) {
+          if (value) url.searchParams.set(key, value)
+          else url.searchParams.delete(key)
+        }
+        history.replaceState(null, '', url)
+      }
+      function resetReference() {
+        refFetch?.abort()
+        refFetch = null
+        refPoints = null
+        routeLayer = null
+        $('swap').disabled = true
+        put('refState', '')
+      }
+      function prepareReferences() {
+        const list = $('reference')
+        const choices = runs.filter(
+          (r) => r.id !== current.id && r.level === current.level && r.finished && !r.id.endsWith('probe')
+        )
+        choices.sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+        list.replaceChildren(new Option('Sans comparaison', ''))
+        for (const r of choices) {
+          const d = r.id,
+            stamp =
+              d.slice(6, 8) +
+              '/' +
+              d.slice(4, 6) +
+              ' ' +
+              d.slice(9, 11) +
+              ':' +
+              d.slice(11, 13) +
+              ':' +
+              d.slice(13, 15)
+          list.add(new Option((r.featured ? 'Sélection, ' : '') + (r.label ? r.label + ', ' : '') + stamp, d))
+        }
+        list.value = reference
+        if (!list.value) {
+          reference = ''
+          list.value = ''
+          mapLink()
+        }
+        list.disabled = !choices.length
+        routeControls()
+      }
+      function fetchReference() {
+        if (!reference || refFetch || refPoints) return
+        const request = (refFetch = new AbortController()),
+          snapshot = data
+        put('refState', 'Chargement du tracé…')
+        fetch('/replay/trace/' + reference, { signal: request.signal })
+          .then((r) => (r.ok ? r.json() : []))
+          .then((points) => {
+            if (request !== refFetch || snapshot !== data) return
+            if (!points.length) throw Error()
+            refPoints = points
+            routeLayer = null
+            $('swap').disabled = !current.finished
+            put('refState', '')
+            if (routeMode) show(idx)
+          })
+          .catch((e) => {
+            if (request === refFetch && e.name !== 'AbortError') put('refState', 'Tracé indisponible')
+          })
+      }
+      // Match geography and travel direction, not wall time. At an overpass the
+      // altitude helps distinguish two roads which share the same map coordinates.
+      function nearestReference(s) {
+        let best = Infinity,
+          match
+        const [x, y, z = 0] = s.pos,
+          [dx, dy] = s.dir
+        for (const point of refPoints) {
+          const [, u, v, w, a, b] = point
+          const score = (x - u) ** 2 + (y - v) ** 2 + (z - w) ** 2 + 36 * ((dx - a) ** 2 + (dy - b) ** 2)
+          if (score < best) {
+            best = score
+            match = point
+          }
+        }
+        return match
+      }
+      $('reference').onchange = (e) => {
+        reference = e.target.value
+        resetReference()
+        mapLink()
+        routeControls()
+        if (data) show(idx)
+      }
+      $('detail').onclick = () => {
+        detail = !detail
+        routeLayer = null
+        mapLink()
+        routeControls()
+        if (data) show(idx)
+      }
+      $('swap').onclick = () => {
+        if (!data || !refPoints || !reference) return
+        const id = reference,
+          [offset] = nearestReference(data.ticks[idx])
+        reference = current.id
+        mapLink()
+        load(id, offset)
+      }
+      function routeControls() {
+        $('overview').textContent = routeMode ? 'Plan local' : 'Parcours'
+        $('overview').setAttribute('aria-pressed', String(routeMode))
+        $('overview').title = routeMode
+          ? 'Revoir la prévision autour de la voiture'
+          : 'Voir le trajet mesuré sur la carte'
+        $('canvas').style.cursor = routeMode ? 'crosshair' : ''
+        $('canvas').setAttribute(
+          'aria-label',
+          routeMode
+            ? 'Trajet mesuré, cliquer sur le parcours pour revoir un instant'
+            : 'Trajectoire proposée et déplacement mesuré'
+        )
+        $('canvas').title = routeMode ? 'Cliquer sur un point du trajet pour le revoir' : ''
+        $('localKey').hidden = routeMode
+        $('routeKey').hidden = !routeMode
+        $('comparison').hidden = !routeMode || !data
+        $('refState').hidden = !routeMode
+        $('reference').classList.toggle('selected', !!reference)
+        $('reference').title = $('reference').selectedOptions[0]?.textContent || ''
+        $('detail').setAttribute('aria-pressed', String(detail))
+        $('detail').textContent = detail ? 'Vue globale' : 'Zoom'
+      }
+      $('overview').onclick = () => {
+        routeMode = !routeMode
+        routeControls()
+        mapLink()
+        if (data) show(idx)
+      }
+      routeControls()
+      function buildRoute(w, h) {
+        const snapshot = data,
+          ticks = snapshot.ticks
+        fetchReference()
+        if (!snapshot.roadLayer && !snapshot.fetching) {
+          snapshot.fetching = true
+          fetch('/replay/map/' + current.id, { signal: pending.signal })
+            .then((r) => (r.ok ? r.json() : {}))
+            .then((d) => (snapshot.roadLayer = d))
+            .catch((e) => {
+              if (e.name !== 'AbortError') snapshot.roadLayer = {}
+            })
+            .finally(() => {
+              snapshot.fetching = false
+              if (data === snapshot && routeMode) {
+                routeLayer = null
+                show(idx)
+              }
+            })
+        }
+        const layer = document.createElement('canvas'),
+          ctx = layer.getContext('2d')
+        layer.width = 2 * w
+        layer.height = 2 * h
+        ctx.scale(2, 2)
+        const road = snapshot.roadLayer || {}
+        let x0 = Infinity,
+          y0 = Infinity,
+          x1 = -Infinity,
+          y1 = -Infinity
+        const include = (x, y) => {
+          x0 = Math.min(x, x0)
+          x1 = Math.max(x, x1)
+          y0 = Math.min(y, y0)
+          y1 = Math.max(y, y1)
+        }
+        if (detail) {
+          const [x, y] = ticks[idx].pos
+          include(x - 65, y - 42)
+          include(x + 65, y + 42)
+        } else {
+          for (const s of ticks) include(s.pos[0], s.pos[1])
+          if (refPoints) for (const p of refPoints) include(p[1], p[2])
+        }
+        const k = Math.max(
+          0.001,
+          Math.min((w - 52) / Math.max(x1 - x0, 45), (h - 77) / Math.max(y1 - y0, 45))
+        )
+        const project = ([x, y]) => [w / 2 + (x - (x0 + x1) / 2) * k, h / 2 + 13 - (y - (y0 + y1) / 2) * k]
+        if (road.points?.length && road.edges?.length) {
+          const points = road.points.map(project)
+          ctx.strokeStyle = '#c3ccd8'
+          ctx.lineWidth = 1.35
+          ctx.beginPath()
+          for (const [a, b] of road.edges) {
+            ctx.moveTo(...points[a])
+            ctx.lineTo(...points[b])
+          }
+          ctx.stroke()
+        }
+        if (refPoints) {
+          ctx.strokeStyle = '#7040b6'
+          ctx.lineWidth = 4
+          ctx.lineJoin = 'round'
+          ctx.beginPath()
+          for (const [, x, y] of refPoints) ctx.lineTo(...project([x, y]))
+          ctx.stroke()
+        }
+        const pts = ticks.map((s) => project(s.pos))
+        const steps = [0]
+        for (let i = 1; i < pts.length; i++) {
+          const [x, y] = pts[i],
+            j = steps.at(-1),
+            [u, v] = pts[j]
+          if ((x - u) ** 2 + (y - v) ** 2 >= 1 || ticks[i].mode !== ticks[j].mode || i === pts.length - 1)
+            steps.push(i)
+        }
+        const trace = (g, last, active) => {
+          g.lineJoin = 'round'
+          g.lineCap = 'round'
+          g.lineWidth = active ? 3 : 2
+          const color = (i) => (!active ? '#677589' : ticks[i].mode === 'Autonome' ? '#125dce' : '#ae530d')
+          g.strokeStyle = color(0)
+          g.beginPath()
+          g.moveTo(...pts[0])
+          let prev = 0
+          for (const i of steps) {
+            if (i >= last) break
+            g.lineTo(...pts[i])
+            if (color(i) !== color(prev)) {
+              g.stroke()
+              g.beginPath()
+              g.moveTo(...pts[i])
+              g.strokeStyle = color(i)
+            }
+            prev = i
+          }
+          g.lineTo(...pts[last])
+          g.stroke()
+        }
+        ctx.setLineDash([4, 4])
+        trace(ctx, pts.length - 1, false)
+        ctx.setLineDash([])
+        return { w, h, layer, trace, pts, k }
+      }
+      function drawRoute(g, w, h, s) {
+        if (detail && routeLayer) {
+          const [u, v] = routeLayer.pts[idx]
+          if (Math.abs(u - w / 2) > w * 0.24 || Math.abs(v - h / 2 - 13) > h * 0.24) routeLayer = null
+        }
+        if (!routeLayer || routeLayer.w !== w || routeLayer.h !== h) routeLayer = buildRoute(w, h)
+        const { layer, trace, pts, k } = routeLayer
+        g.drawImage(layer, 0, 0, w, h)
+        trace(g, idx, true)
+        const [x, y] = pts[idx]
+        g.fillStyle = '#263444'
+        g.font = '12px Segoe UI'
+        g.textAlign = 'center'
+        for (const [point, text] of [
+          [pts[0], 'Départ'],
+          [pts.at(-1), 'Fin'],
+        ]) {
+          if (Math.hypot(point[0] - x, point[1] - y) < 20) continue
+          g.beginPath()
+          g.arc(...point, 3.8, 0, 2 * Math.PI)
+          g.fill()
+          g.fillText(text, point[0], point[1] - 9)
+        }
+        const [dx, dy] = s.dir
+        g.save()
+        g.translate(x, y)
+        g.rotate(-Math.atan2(dy, dx))
+        g.beginPath()
+        g.moveTo(11, 0)
+        g.lineTo(-7, -6.8)
+        g.lineTo(-4, 0)
+        g.lineTo(-7, 6.8)
+        g.closePath()
+        g.fillStyle = '#191c22'
+        g.strokeStyle = 'white'
+        g.lineWidth = 3
+        g.stroke()
+        g.fill()
+        g.restore()
+        const base = 10 ** Math.floor(Math.log10(Math.max(1, (w * 0.19) / k)))
+        const metres = [5, 2, 1].map((n) => n * base).find((n) => n * k < w * 0.24) || base
+        put('scale', 'Nord, ' + fmt(metres, 0) + ' m')
+        g.lineWidth = 2
+        g.strokeStyle = '#535e6c'
+        g.beginPath()
+        g.moveTo(18, 38)
+        g.lineTo(18 + metres * k, 38)
+        g.stroke()
+      }
+      function closestPoint(e) {
+        if (!routeMode || !data || !routeLayer) return -1
+        const rect = $('canvas').getBoundingClientRect(),
+          x = e.clientX - rect.left,
+          y = e.clientY - rect.top
+        let d = 18 ** 2,
+          best = -1
+        routeLayer.pts.forEach(([u, v], i) => {
+          const score = (u - x) ** 2 + (v - y) ** 2
+          if (score < d || (score === d && Math.abs(idx - i) < Math.abs(idx - best))) {
+            best = i
+            d = score
+          }
+        })
+        return best
+      }
+      $('canvas').onclick = (e) => {
+        const i = closestPoint(e)
+        if (i >= 0) jumpLink(data.ticks[i].t)
+      }
+      $('canvas').onpointermove = (e) => {
+        if (!routeMode) return
+        const i = closestPoint(e)
+        $('canvas').title =
+          i < 0
+            ? 'Cliquer sur le trajet pour revoir un instant'
+            : time(data.ticks[i].t) + ', ' + fmt(data.ticks[i].speed * 3.6, 0) + ' km/h'
+      }
+      function draw(s, plan) {
+        const c = $('canvas'),
+          g = c.getContext('2d'),
+          w = c.clientWidth,
+          h = c.clientHeight
+        if (!w || !h) return
+        if (c.width !== w * 2 || c.height !== h * 2) {
+          c.width = w * 2
+          c.height = h * 2
+        }
+        g.setTransform(2, 0, 0, 2, 0, 0)
+        g.clearRect(0, 0, w, h)
+        if (routeMode) return drawRoute(g, w, h, s)
+        const len = Math.hypot(s.dir[0], s.dir[1]) || 1,
+          dx = s.dir[0] / len,
+          dy = s.dir[1] / len
+        let local = ([x, y]) => [
+          (x - s.pos[0]) * dx + (y - s.pos[1]) * dy,
+          (y - s.pos[1]) * dx - (x - s.pos[0]) * dy,
+        ]
+        const pred = plan ? [plan.origin, ...plan.points].map(local) : [],
+          reach = Math.min(75, Math.max(15, ...pred.map((p) => p[0]))),
+          step = reach > 30 ? 10 : 5
+        const q = (h * 0.76) / (Math.ceil(reach / step) * step),
+          pt = ([x, y]) => [w / 2 - y * q, h * 0.8 - x * q]
+        const line = (points, color, width = 1) => {
+          g.beginPath()
+          for (let point of points) g.lineTo(...pt(point))
+          g.lineWidth = width
+          g.strokeStyle = color
+          g.stroke()
+        }
+        const dot = (p, r, color) => {
+          g.fillStyle = color
+          g.beginPath()
+          g.arc(...pt(p), r, 0, Math.PI * 2)
+          g.fill()
+        }
+        put('scale', 'Grille de ' + step + ' m')
+        for (let i = -100; i <= 100; i += step) {
+          line(
+            [
+              [i, -100],
+              [i, 100],
+            ],
+            '#d6dee7'
+          )
+          line(
+            [
+              [-100, i],
+              [100, i],
+            ],
+            '#d6dee7'
+          )
+        }
+        if (plan?.details?.lanes) {
+          const r = plan.rotation,
+            o = plan.origin
+          const curve = (a, color) =>
+            line(
+              a.map((y, i) => {
+                let x = (plan.details.camera_lever || 0) + 192 * (i / 32) ** 2
+                return local([o[0] + x * r[0][0] + y * r[0][1], o[1] + x * r[1][0] + y * r[1][1]])
+              }),
+              color,
+              1.5
+            )
+          for (let a of plan.details.edges) curve(a, '#874830')
+          plan.details.lanes.forEach((a, i) => {
+            if (plan.details.probs[i] > 0.4) curve(a, '#55749a')
+          })
+          put('scale', 'Grille ' + step + ' m, voies estimées')
+        }
+        for (let a of s.objects) dot(local(a), 5, '#ae530d')
+        if (plan?.points.length) {
+          line(pred, plan.valid ? '#125dce' : '#ac3424', 4)
+          for (let i = 5; i < pred.length; i += 5) dot(pred[i], 2.7, '#f1f8ff')
+        }
+        const measured = data.ticks
+          .slice(
+            Math.max(
+              0,
+              at(data.ticks, s.t - 5, (r) => r.t)
+            ),
+            at(data.ticks, s.t + (plan?.action ? 10 : 6.4), (r) => r.t) + 1
+          )
+          .filter((r) => !r.terminal)
+          .map((r) => local(r.pos))
+        g.setLineDash([6, 5])
+        line(measured, '#263444', 2)
+        g.setLineDash([])
+        let [x, y] = pt([0, 0])
+        g.fillStyle = '#506a83'
+        g.beginPath()
+        g.roundRect(x - 0.92 * q, y - 3.7 * q, q * 1.84, q * 4.6, Math.min(5, 0.4 * q))
+        g.fill()
+        g.fillStyle = '#dbe9f5'
+        g.fillRect(x - 0.72 * q, y - 2.7 * q, q * 1.44, 0.83 * q)
+      }
+      function show(i) {
+        if (!data) return
+        const ticks = data.ticks
+        idx = Math.min(ticks.length - 1, Math.max(0, i))
+        let s = ticks[idx],
+          pi = at(data.plans, s.t, (a) => a.t),
+          p = data.plans[pi]
+        $('bar').value = idx
+        put('clock', time(s.t) + ' / ' + time(ticks.at(-1).t))
+        $('bar').setAttribute('aria-valuetext', time(s.t) + ' sur ' + time(ticks.at(-1).t))
+        put('speed', fmt(3.6 * s.speed, 0))
+        put('target', s.target == null ? '–' : fmt(s.target * 3.6, 0) + ' km/h')
+        put('mode', s.mode)
+        put('status', s.status)
+        const turn = s.nav?.match(/^Turn (left|right) in (\d+)m$/)
+        const nav = turn
+          ? 'À ' + (turn[1] === 'left' ? 'gauche' : 'droite') + ' dans ' + turn[2] + ' m'
+          : s.nav === 'Continue straight'
+            ? 'Tout droit'
+            : s.nav || 'Commandes mesurées'
+        put('nav', nav + (s.remaining != null ? ', ' + fmt(s.remaining, 0) + ' m restants' : ''))
+        for (let k of ['gas', 'brake']) {
+          put(k, fmt(100 * s[k], 0) + ' %')
+          $(k + 'Bar').style.width = 100 * s[k] + '%'
+        }
+        const sig = {
+          go: 'Feu vert',
+          alert: 'Feu orange',
+          stop: 'Feu rouge',
+          briefStop: 'Stop',
+          unknown: 'Feu illisible',
+        }[s.signal]
+        put(
+          'signal',
+          sig ? sig + ({ camera: ', caméra', map: ', carte' }[s.signal_source] || ', BeamNG') : ''
+        )
+        $('signal').style.color =
+          { go: '#087044', alert: '#92520f', stop: '#ac3424', briefStop: '#ac3424' }[s.signal] || ''
+        const w = s.wheel,
+          measured = recordedWheel(w)
+        const tracking = w?.synchronizing
+          ? 'synchronisation'
+          : w?.armed
+            ? w.catching_up
+              ? 'rattrapage'
+              : w.tracking_seen
+                ? 'suivi actif'
+                : 'armé'
+            : 'désarmé'
+        const rate =
+          w?.armed && Number.isFinite(w.velocity_deg_s)
+            ? ', ' + fmt(Math.abs(w.velocity_deg_s), 0) + '°/s'
+            : ''
+        const lamps = $('replayLamps')
+        lamps.textContent = ['', 'Gauche', 'Droite', 'Détresse'][s.indicators || 0] || ''
+        lamps.title =
+          ['', 'Clignotant gauche', 'Clignotant droit', 'Feux de détresse'][s.indicators || 0] || ''
+        lamps.style.color = s.lamps ? '#087044' : '#535e6c'
+        put(
+          'angle',
+          'Jeu ' +
+            fmt(s.steer, 1) +
+            '°' +
+            (measured ? ' / ' + rimName() + ' ' + fmt(w.steering_deg, 1) + '°, ' + tracking + rate : '')
+        )
+        if (coupled) {
+          $('cursor').hidden = s.t < coupled.t0 || s.t > coupled.t1
+          $('cursor').style.left = coupled.x(s.t) + 'px'
+          put(
+            'gap',
+            w?.armed && !s.terminal
+              ? 'Jeu ' +
+                  fmt(s.steer) +
+                  '°, ' +
+                  rimName() +
+                  ' ' +
+                  fmt(w.steering_deg) +
+                  '°, écart ' +
+                  fmt(Math.abs(s.steer - w.steering_deg), 2) +
+                  '°'
+              : 'Hors suivi'
+          )
+        }
+        put(
+          'planTitle',
+          p
+            ? 'Plan ' +
+                (pi + 1) +
+                ', ' +
+                (p.valid ? 'accepté' : 'écarté') +
+                (s.mode !== 'Autonome' ? ', historique' : '')
+            : current.backend
+        )
+        put(
+          'decision',
+          p && !p.valid
+            ? 'Plan rejeté, ' + p.error
+            : Number.isFinite(s.curve_speed_m_s) && s.status === 'Courbure prédite par Springbok'
+              ? 'Vitesse limitée par la courbe à ' + fmt(s.curve_speed_m_s * 3.6, 1) + ' km/h'
+              : ''
+        )
+        put(
+          'reason',
+          !p
+            ? 'Aucun plan reçu à cet instant.'
+            : p.reason === '<NOMINAL>'
+              ? 'NOMINAL, sans explication détaillée'
+              : p.reason || 'Aucune explication enregistrée'
+        )
+        if (s.terminal) {
+          put('speed', '–')
+          put('target', '–')
+          put('mode', 'Dernière proposition')
+          put('status', 'Sans commande enregistrée')
+          put('nav', 'Dernière pose connue à ' + time(s.last))
+          put('angle', 'Télémétrie indisponible')
+          for (let k of ['gas', 'brake']) {
+            put(k, '–')
+            $(k + 'Bar').style.width = '0%'
+          }
+        }
+        if (p?.action)
+          put(
+            'reason',
+            'Accélération longitudinale ' +
+              fmt(p.action[1], 2) +
+              ' m/s², latérale ' +
+              fmt(p.action[0], 2) +
+              ' m/s² (droite +), consigne ' +
+              (p.details?.desire || 'none') +
+              (p.details?.pulse ? ', impulsion' : '')
+          )
+        put('delay', p ? 'Observation à ' + time(p.obs) + ', calcul ' + fmt(p.ms, 0) + ' ms' : '')
+        $('back').disabled = idx === 0
+        $('next').disabled = idx === ticks.length - 1
+        $('nextPlan').disabled = pi + 1 >= data.plans.length
+        $('prevPlan').disabled = pi < 0 || (pi === 0 && Math.abs(p.t - s.t) < 1e-4)
+        showFrame(s)
+        draw(s, p)
+        window.replayClip?.cursor(s.t)
+      }
+      function damageEvents(ticks) {
+        // Group consecutive increases, including small ones. A vehicle reset ends a group.
+        const events = []
+        let group = null,
+          changed = -Infinity
+        for (let i = 1; i < ticks.length; ++i) {
+          const { t, damage } = ticks[i],
+            previous = ticks[i - 1].damage
+          if (!(damage >= previous)) {
+            group = null
+            continue
+          }
+          if (damage === previous) continue
+          if (!group || t - changed > 0.5) {
+            group = { t, initial: previous }
+            events.push(group)
+          }
+          changed = t
+          group.v = 'Dégâts +' + fmt(damage - group.initial, 2) + ', total ' + fmt(damage, 2)
+        }
+        return events
+      }
+      function seek(t) {
+        if (data)
+          jump(
+            Math.max(
+              0,
+              at(data.ticks, t, (a) => a.t)
+            )
+          )
+      }
+      function movePlan(dir) {
+        if (!data) return
+        const t = data.ticks[idx].t,
+          plans = data.plans
+        let n = dir > 0 ? at(plans, t, (p) => p.t) + 1 : at(plans, t - 0.001, (p) => p.t)
+        if (plans[n]) seek(plans[n].t)
+      }
+      function animate(now) {
+        if (!playing || !data) return
+        const t = anchor + (now - start) * 0.001 * Number($('rate').value),
+          n = at(data.ticks, t, (a) => a.t)
+        if (window.replayClip?.stopPreview(t)) return
+        if (n !== idx) show(n)
+        if (idx >= data.ticks.length - 1) pause()
+        else requestAnimationFrame(animate)
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && playing) pause()
+      })
+      function play() {
+        if (!data) return
+        if (playing) return pause()
+        if (idx >= data.ticks.length - 1) show(0)
+        anchor = data.ticks[idx].t
+        start = performance.now()
+        playing = true
+        $('play').classList.add('playing')
+        put('playLabel', 'Pause')
+        requestAnimationFrame(animate)
+      }
+      $('play').onclick = play
+      $('next').onclick = () => jump(idx + 1)
+      $('back').onclick = () => jump(idx - 1)
+      $('bar').oninput = (e) => jump(Number(e.target.value))
+      $('prevPlan').onclick = () => movePlan(-1)
+      $('nextPlan').onclick = () => movePlan(1)
+      $('rate').onchange = () => {
+        if (playing) {
+          anchor = data.ticks[idx].t
+          start = performance.now()
+        }
+      }
+      document.onkeydown = (e) => {
+        if (!data || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName)) return
+        if (e.key === ' ') {
+          e.preventDefault()
+          play()
+        }
+        if (e.key === 'ArrowRight') jump(idx + 1)
+        if (e.key === 'ArrowLeft') jump(idx - 1)
+      }
+      window.onresize = () => {
+        if (data) {
+          buildAngles()
+          show(idx)
+        }
+      }
+      new ResizeObserver(() => {
+        if (data) show(idx)
+      }).observe($('canvas').parentElement)
+      let pending
+      const archives = new Map()
+      function jumpLink(t) {
+        if (!data || !current) return
+        seek(t)
+        history.replaceState(null, '', '#' + current.id + '@' + Math.max(0, t - data.ticks[0].t).toFixed(3))
+      }
+      function showChapters() {
+        const chapters = $('chapters'),
+          first = data.ticks[0].t
+        chapters.replaceChildren(new Option('Moments clés', ''))
+        for (const item of current.chapters || []) {
+          if (
+            !Number.isFinite(item?.at) ||
+            item.at < 0 ||
+            item.at > data.ticks.at(-1).t - first ||
+            !item.label
+          )
+            continue
+          const t = first + item.at
+          chapters.add(new Option(time(t) + ', ' + item.label, String(t)))
+          const marker = document.createElement('i')
+          marker.style.cssText =
+            'height:12px;width:3px;background:#ae530d;left:' +
+            (100 *
+              Math.max(
+                0,
+                at(data.ticks, t, (s) => s.t)
+              )) /
+              Math.max(1, data.ticks.length - 1) +
+            '%'
+          $('markers').append(marker)
+        }
+        chapters.hidden = chapters.length < 2
+        chapters.onchange = () => {
+          if (chapters.value === '') return
+          if (data.frames.wide?.length) chosen = 'wide'
+          jumpLink(Number(chapters.value))
+          chapters.selectedIndex = 0
+        }
+      }
+      function replayLink() {
+        const [id, at] = location.hash.slice(1).split('@'),
+          t = Number(at)
+        return { id, offset: Number.isFinite(t) && t >= 0 ? t : null }
+      }
+      function clearReplay(title, message = '', failed = false) {
+        pause()
+        pending?.abort()
+        resetReference()
+        current = data = coupled = null
+        idx = 0
+        window.replayClip?.loading()
+        $('stage').hidden = $('tracking').hidden = $('comparison').hidden = $('chapters').hidden = true
+        for (const id of [
+          'bar',
+          'play',
+          'back',
+          'next',
+          'nextPlan',
+          'prevPlan',
+          'rate',
+          'overview',
+          'reference',
+          'detail',
+        ])
+          $(id).disabled = true
+        for (const id of ['events', 'markers', 'chapters', 'reference']) $(id).replaceChildren()
+        for (const id of ['image', ...Object.keys(names)]) {
+          const img = $(id)
+          delete img.dataset.url
+          img.removeAttribute('src')
+          if (id !== 'image') img.parentElement.hidden = true
+        }
+        for (const id of ['canvas', 'angles']) $(id).width = 0
+        for (const id of [
+          'speed',
+          'target',
+          'mode',
+          'status',
+          'signal',
+          'replayLamps',
+          'clock',
+          'info',
+          'cam',
+          'age',
+          'scale',
+          'missing',
+          'note',
+          'distance',
+          'plans',
+          'rtf',
+          'nav',
+          'gas',
+          'brake',
+          'angle',
+          'decision',
+          'planTitle',
+          'reason',
+          'delay',
+          'gap',
+          'quality',
+        ])
+          put(id, '')
+        $('bar').max = $('bar').value = 0
+        $('bar').removeAttribute('aria-valuetext')
+        $('gasBar').style.width = $('brakeBar').style.width = '0%'
+        const heading = document.createElement('strong')
+        heading.textContent = title
+        $('notice').classList.toggle('error', failed)
+        $('notice').replaceChildren(heading, message)
+      }
+      async function load(id, offset = null) {
+        if (!$('run').querySelector('option[value="' + id + '"]')) {
+          $('filter').value = 'all'
+          options(id)
+        }
+        $('run').value = id
+        history.replaceState(null, '', '#' + id + (offset == null ? '' : '@' + offset))
+        const request = ++seq
+        clearReplay('Chargement de l’essai…')
+        pending = new AbortController()
+        try {
+          let d = archives.get(id)
+          if (!d) {
+            let r = await fetch('/replay/data/' + id, { signal: pending.signal })
+            if (!r.ok) throw Error()
+            d = await r.json()
+            if (request !== seq) return
+            if (!d.ticks?.length) {
+              clearReplay('Aucune mesure enregistrée', 'Choisis un autre essai ou actualise la liste.')
+              return
+            }
+            if (runs.find((r) => r.id === id)?.finished) {
+              archives.set(id, d)
+              if (archives.size > 2) archives.delete(archives.keys().next().value)
+            }
+          }
+          $('stage').hidden = false
+          put('notice', '')
+          for (const id of ['rate', 'overview', 'detail']) $(id).disabled = false
+          const last = d.ticks.at(-1),
+            end = d.end ?? d.plans.at(-1)?.t
+          if (end > last.t + 1e-5)
+            d.ticks.push({
+              ...last,
+              t: end,
+              last: last.t,
+              terminal: true,
+              mode: 'Fin de trace',
+              status: 'Proposition sans commande enregistrée',
+              objects: [],
+            })
+          $('play').disabled = $('bar').disabled = d.ticks.length < 2
+          current = runs.find((x) => x.id === id)
+          data = d
+          const cameras = Object.keys(names).filter((k) => d.frames[k]?.length)
+          chosen = current.chapters?.length && cameras.includes('wide') ? 'wide' : cameras[0]
+          $('views').hidden = !cameras.length
+          $('views').classList.toggle('pair', cameras.length <= 2)
+          if (!chosen) put('missing', 'Aucune image enregistrée pour cet essai.')
+          put('model', current.backend)
+          const log = current.stats.journal,
+            loss = (log?.dropped || 0) + (log?.failed || 0)
+          put(
+            'note',
+            [
+              current.note,
+              loss || log?.error ? 'Journal incomplet, ' + loss + ' écriture(s) manquante(s)' : '',
+            ]
+              .filter(Boolean)
+              .join(', ')
+          )
+          let a = current.stats
+          put('distance', a.auto_m == null ? '–' : fmt(a.auto_m, 2) + ' m')
+          put('plans', d.plans.filter((p) => p.valid).length + ' / ' + d.plans.length)
+          put('rtf', fmt(a.rtf, 3))
+          put(
+            'info',
+            [
+              current.backend,
+              current.level.replaceAll('_', ' '),
+              current.traffic + ' en trafic',
+              current.interrupted ? 'Interrompu' : current.finished ? 'Archivé' : 'En cours',
+            ].join(', ')
+          )
+          $('bar').max = d.ticks.length - 1
+          $('markers').replaceChildren()
+          $('events').replaceChildren()
+          for (let [n, p] of d.plans.entries()) {
+            if (p.valid && n % Math.max(1, Math.ceil(d.plans.length / 80))) continue
+            let el = document.createElement('i')
+            el.style.left =
+              100 * Math.min(1, Math.max(0, at(d.ticks, p.t, (s) => s.t) / Math.max(1, d.ticks.length - 1))) +
+              '%'
+            if (!p.valid) el.style.background = '#ac3424'
+            $('markers').append(el)
+          }
+          put('wheelName', rimName())
+          prepareReferences()
+          showChapters()
+          let events = d.notes.map((e) => ({
+            t: e.t,
+            v: (e.kind === 'destination' ? 'Destination ' : '') + e.value + (e.answer ? ', ' + e.answer : ''),
+          }))
+          events.push(...damageEvents(d.ticks))
+          const marks = new Set()
+          d.ticks.forEach((s, i) => {
+            const prev = d.ticks[i - 1],
+              sig = { go: 'Feu vert', alert: 'Feu orange', stop: 'Feu rouge', briefStop: 'Stop en approche' }[
+                s.signal
+              ]
+            if (
+              a.reroutes == null &&
+              Number.isFinite(s.remaining) &&
+              Number.isFinite(prev?.remaining) &&
+              Math.abs(s.remaining - prev.remaining) > 20
+            ) {
+              const delta = s.remaining - prev.remaining
+              events.push({
+                t: s.t,
+                v: 'Distance restante, ' + (delta > 0 ? '+' : '') + fmt(delta, 0) + ' m',
+              })
+            }
+            if (
+              !i ||
+              s.mode !== prev.mode ||
+              (s.status.startsWith('Départ \u00b7') && s.status !== prev.status)
+            )
+              events.push({ t: s.t, v: s.mode + ', ' + s.status })
+            if (sig && (!prev || prev.signal !== s.signal || prev.signal_id !== s.signal_id))
+              events.push({
+                t: s.t,
+                v: sig + ({ camera: ', caméra', map: ', carte' }[s.signal_source] || ', BeamNG'),
+              })
+            const stop = ['stop', 'briefStop'].includes(s.signal) && Math.abs(s.speed) < 0.15
+            const label = stop
+              ? s.signal === 'stop'
+                ? 'À l’arrêt, feu rouge observé'
+                : 'À l’arrêt, stop sur la carte'
+              : /^(Gauche assistée|Droite assistée|Redémarrage assisté)/.test(s.status)
+                ? s.status
+                : null
+            const key = stop ? s.signal_id + label : label
+            if (label && !marks.has(key)) {
+              marks.add(key)
+              events.push({ t: s.t, v: label })
+            }
+            if (s.wheel?.armed && !prev?.wheel?.armed) events.push({ t: s.t, v: rimName() + ', moteur armé' })
+            if (s.wheel?.armed && !s.wheel?.synchronizing && prev?.wheel?.synchronizing)
+              events.push({ t: s.t, v: rimName() + ', synchronisé' })
+            if (s.wheel?.tracking_seen && !prev?.wheel?.tracking_seen)
+              events.push({ t: s.t, v: rimName() + ', rotation mesurée' })
+            if (!s.wheel?.armed && prev?.wheel?.armed)
+              events.push({ t: s.t, v: rimName() + ', moteur coupé' })
+            if (s.wheel?.trip_raw_deg_s != null && prev?.wheel?.trip_raw_deg_s == null)
+              events.push({
+                t: s.t,
+                v:
+                  rimName() +
+                  ', coupure vitesse, ' +
+                  fmt(s.wheel.trip_raw_deg_s, 1) +
+                  '°/s brut, ' +
+                  fmt(s.wheel.trip_filtered_deg_s, 1) +
+                  '°/s filtré',
+              })
+            if (s.wheel?.manual_steer && !prev?.wheel?.manual_steer)
+              events.push({ t: s.t, v: rimName() + ', intervention sur la direction' })
+          })
+          const desires = {
+            turnLeft: 'Tourner à gauche',
+            turnRight: 'Tourner à droite',
+            keepLeft: 'Garder la gauche',
+            keepRight: 'Garder la droite',
+            laneChangeLeft: 'Changer de voie à gauche',
+            laneChangeRight: 'Changer de voie à droite',
+          }
+          for (let p of d.plans)
+            if (p.details?.pulse)
+              events.push({ t: p.t, v: 'Demande, ' + (desires[p.details.desire] || p.details.desire) })
+          for (let p of d.plans) if (!p.valid) events.push({ t: p.t, v: 'Plan écarté, ' + p.error })
+          for (let e of events.sort((a, b) => a.t - b.t)) {
+            let el = document.createElement('button')
+            el.textContent = time(e.t) + '   ' + e.v
+            el.onclick = () => jumpLink(e.t)
+            $('events').append(el)
+          }
+          const first = d.frames[chosen]?.[0]
+          const startIndex = first == null ? 0 : d.ticks.findIndex((t) => t.t + 1e-5 >= first)
+          buildAngles()
+          if (offset == null) show(Math.max(0, startIndex))
+          else seek(d.ticks[0].t + offset)
+          window.replayClip?.loaded()
+        } catch (e) {
+          if (request !== seq || e.name === 'AbortError') return
+          archives.delete(id)
+          clearReplay(
+            'Essai indisponible',
+            'Choisis un autre essai ou actualise la liste pour réessayer.',
+            true
+          )
+        }
+      }
+      const filters = {
+        all: ['Tous les essais', () => true],
+        featured: ['Sélection', (r) => r.featured],
+        follow: ['Cockpits G29', (r) => r.follow],
+        virtual: ['Essais virtuels', (r) => r.virtual],
+        arrived: ['Arrivées', (r) => r.arrived],
+      }
+      function options(selected) {
+        const choices = runs.filter(filters[$('filter').value][1])
+        $('run').replaceChildren()
+        for (let r of choices) {
+          let opt = document.createElement('option'),
+            d = r.id
+          opt.value = d
+          opt.textContent =
+            d.slice(6, 8) +
+            '/' +
+            d.slice(4, 6) +
+            '  ' +
+            d.slice(9, 11) +
+            ':' +
+            d.slice(11, 13) +
+            ':' +
+            d.slice(13, 15) +
+            ', ' +
+            (r.label ||
+              (d.endsWith('probe')
+                ? 'Sonde des caméras'
+                : r.arrived
+                  ? 'Arrivée à destination'
+                  : r.traffic
+                    ? 'Avec trafic'
+                    : r.rolling
+                      ? 'Départ lancé'
+                      : 'Départ arrêté')) +
+            ', ' +
+            fmt(r.duration, 1) +
+            ' s'
+          $('run').append(opt)
+        }
+        if (choices.some((r) => r.id === selected)) $('run').value = selected
+        return $('run').value
+      }
+      $('filter').onchange = () => {
+        const prev = $('run').value,
+          id = options(prev)
+        if (id && prev !== id) load(id)
+      }
+      async function refresh() {
+        const request = ++seq,
+          filter = $('filter').value
+        const restoreFocus = document.activeElement === $('refresh')
+        clearReplay('Chargement des essais…')
+        runs = []
+        $('filter').disabled = $('run').disabled = $('refresh').disabled = true
+        $('filter').replaceChildren(new Option('Tous les essais', ''))
+        $('run').replaceChildren(new Option('Choisir un essai', ''))
+        pending = new AbortController()
+        try {
+          const response = await fetch('/replay/list', { signal: pending.signal })
+          if (!response.ok) throw Error()
+          const list = await response.json()
+          if (request !== seq) return
+          if (!Array.isArray(list)) throw Error()
+          $('refresh').disabled = false
+          if (!list.length) {
+            clearReplay(
+              'Aucun essai enregistré',
+              'Actualise la liste après un trajet dans Apex pour le revoir ici.'
+            )
+            return
+          }
+          runs = list
+          $('filter').disabled = $('run').disabled = false
+          $('filter').replaceChildren()
+          for (let [key, [label, test]] of Object.entries(filters)) {
+            const n = runs.filter(test).length
+            if (n) $('filter').append(new Option(label + ' (' + n + ')', key, false, key === filter))
+          }
+          const { id: key, offset } = replayLink()
+          options(key)
+          if (runs.some((r) => r.id === key)) return load(key, offset)
+          const minute = runs.find(
+            (r) =>
+              r.finished &&
+              r.stats.auto_seconds >= 59 &&
+              (r.stats.damage_total ?? r.stats.damage_spikes) === 0 &&
+              !r.stats.road_exit_estimates &&
+              !r.stats.interventions
+          )
+          load(
+            runs.find((r) => r.featured && r.arrived && r.finished)?.id ||
+              minute?.id ||
+              runs.find((r) => r.backend === 'Springbok' && r.arrived)?.id ||
+              runs.find((r) => r.backend === 'Springbok' && r.finished)?.id ||
+              runs.find((r) => r.arrived)?.id ||
+              runs[0].id
+          )
+        } catch (e) {
+          if (request !== seq || e.name === 'AbortError') return
+          $('refresh').disabled = false
+          clearReplay(
+            'Liste des essais indisponible',
+            'Vérifie la connexion à Apex, puis actualise la liste.',
+            true
+          )
+        } finally {
+          if (restoreFocus && document.activeElement === document.body) $('refresh').focus()
+        }
+      }
+      $('refresh').onclick = refresh
+      $('run').onchange = (e) => load(e.target.value)
+      window.addEventListener('hashchange', () => {
+        let { id, offset } = replayLink()
+        if (runs.some((r) => r.id === id)) load(id, offset)
+        else refresh()
+      })
+      refresh()
+    </script>
+    <script src="/replay/clip.js"></script>
+  </body>
+</html>

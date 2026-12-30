@@ -1,0 +1,26 @@
+[
+  {
+    "label": "12 · Départ depuis l’arrêt",
+    "destination_xy": [
+      911.47,
+      -247.48
+    ],
+    "seconds": 12
+  },
+  {
+    "label": "13 · Demande de bifurcation à gauche",
+    "destination_xy": [
+      900.25,
+      -227.95
+    ],
+    "seconds": 14
+  },
+  {
+    "label": "14 · Départ et suivi sur 54 m",
+    "destination_xy": [
+      910.61,
+      -224.15
+    ],
+    "seconds": 14
+  }
+]
