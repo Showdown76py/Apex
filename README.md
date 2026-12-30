@@ -5,16 +5,18 @@
   </picture>
 </h1>
 
+<p align="center">Apex lets comma.ai’s openpilot model drive in BeamNG.tech using camera images and a planned route.</p>
+
 ![Apex switches from the route map to the camera as the Vivace E takes the first exit at a roundabout](docs/apex-city.gif)
 
 *Apex signals automatically and exits a roundabout in Italy behind another car. Replayed in the French web cockpit.*
 
-Apex connects [BeamNG.tech](https://www.beamng.tech/) by **BeamNG GmbH**
-to **Springbok**, the full-size driving model from
-[comma.ai's openpilot 1.0](https://blog.comma.ai/1.0release/).
 Choose a destination in the browser, watch the Vivace E drive through
 Italy, then replay a turn to compare the prediction with the path the
 car actually took.
+
+The simulator is [BeamNG.tech](https://www.beamng.tech/) by **BeamNG GmbH**.
+The driving model is **Springbok** from [comma.ai's openpilot 1.0](https://blog.comma.ai/1.0release/).
 
 **This is for simulation only.** Apex has no rule that enforces a stop at a STOP sign
 or red light. It can drive through either, miss a turn or stay stopped
