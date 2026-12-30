@@ -83,13 +83,17 @@ def _forward_arc(points, lateral):
     return bool(folded.any() and np.all(segments[folded, 1] * lateral > 0.0))
 
 
+def preview_distance(v: float, wheelbase: float) -> float:
+    return hypot(wheelbase, PREVIEW_SECONDS * max(0.0, v))
+
+
 def preview_curvature(
     local: np.ndarray, near: int, v: float, wheelbase: float, *, follow_arcs: bool = False
 ) -> float | None:
     """Fit a tangent circle to the visible rear-axle path in the current frame."""
     path = local[near:, :2]
     distance = np.hypot(path[:, 0], path[:, 1])
-    horizon = np.hypot(wheelbase, PREVIEW_SECONDS * v)
+    horizon = preview_distance(v, wheelbase)
     beyond = np.flatnonzero(distance >= horizon)
     if not len(beyond) or beyond[0] == 0:
         return None
@@ -143,13 +147,16 @@ def route_fit(
     visual: float,
     wheelbase: float,
     left_traffic: bool = False,
+    *,
+    distance: float | None = None,
 ) -> tuple[float, float, float] | None:
     """Return map curvature, visual weight and lateral error in metres.
 
     Compare the two arcs over a band one wheelbase wide in travel order.
     If no forward section overlaps the band, there is no map correction.
     """
-    distance = hypot(2.0 * wheelbase, PREVIEW_SECONDS * max(0.0, pose.speed))
+    if distance is None:
+        distance = hypot(2.0 * wheelbase, PREVIEW_SECONDS * max(0.0, pose.speed))
     # Integrate in squared chord length q, where a tangent arc has y=k*q/2.
     low = distance * (distance - wheelbase)
     high = distance * (distance + wheelbase)

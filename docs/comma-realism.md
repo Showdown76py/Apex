@@ -27,14 +27,19 @@ See the [third-party notices](../THIRD_PARTY_NOTICES.md).
 1. [Decode the plan](../apex/spring.py). The camera frame uses forward,
    right and down. Apex translates the path to the rear axle, accounts
    for the camera's motion in a turn and uses forward, left and up.
-2. [Estimate curvature](../apex/control.py). With `model_path` enabled,
-   the tracker fits an arc to the predicted path. When the path falls
-   short of the preview distance, the tracker uses the lateral action.
-   Its left-positive curvature is `-a_lat / max(v, 2.5)²`, where `v` is
-   simulated vehicle speed in m/s.
+2. [Estimate curvature](../apex/control.py). Italy sets
+   `tracker.lateral_source` to `"action"`. It uses the lateral acceleration
+   from Springbok with the sign convention of BeamNG. The left-positive
+   curvature is `-a_lat / max(v, 2.5)²`, where `v` is simulated vehicle
+   speed in m/s. The tracker also logs the arc fitted to the predicted
+   path. That arc can include part of an upcoming bend while the current
+   action still points straight ahead. The City profile keeps the
+   trajectory estimate when the predicted path is long enough.
 3. [Compare the arc with the route](../apex/trajectory.py).
    `route_fit_enabled` allows a correction based on lane centres and
-   clearance. The more the predicted arc deviates from the lane, the
+   clearance. For direct steering the comparison uses the same preview
+   distance as the path fit, based on speed and one wheelbase. The more
+   the predicted arc deviates from the lane, the
    more weight a well-covered map section can receive. With no matching
    road section ahead, the visual estimate stands.
 4. The tracker applies steering limits and converts curvature to a
@@ -42,47 +47,61 @@ See the [third-party notices](../THIRD_PARTY_NOTICES.md).
    The [physical G29](beam.md) has its own tracking and calibration.
 
 For a steering discrepancy, inspect `visual_mix`. The fields `action_k`
-and `path_k` give the two curvature estimates. When a map fit exists,
+and `path_k` give the two curvature estimates. A `path_weight` of zero
+means the visual request came from the direct action. When a map fit exists,
 `map_k`, `visual_weight`, `chord_error_m` and `combined_k` show how
 the correction affected the request.
 
 ## Acceleration and braking
 
-Italy selects `longitudinal_source = "trajectory"`. Following
-[openpilot's acceleration calculation](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/drive_helpers.py),
-the adapter interpolates predicted speed at 0.575 seconds and calculates
+Italy and City use `longitudinal_source = "action"`. Springbok provides
+both a direct acceleration and a speed profile. The two can disagree,
+even on the sign of the acceleration. As in
+[modeld](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/modeld/modeld.py#L56-L81),
+the direct output drives the pedals. Each plan records both values as
+`direct_long_accel` and `plan_long_accel` for offline comparisons.
 
-```text
-plan_long_accel = 2 × (speed(0.575) − speed(0)) / 0.575 − initial_acceleration
-```
+The tracker tests the raw request for standstill and smooths acceleration
+once per prediction with a 300 ms time constant.
+[CurveSpeed](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/curve_speed.py)
+uses predicted speed and yaw rate to ease off before bends. Apex assumes
+zero road bank because the simulated body also rolls on its suspension.
 
-All three terms come from the predicted plan. The log also preserves
-the direct model estimate as `direct_long_accel`. The two can disagree.
-The tracker smooths the selected acceleration once per prediction with
-a 300 ms time constant. It uses the Vivace's electric drive calibration
-and road grade to convert the request into throttle or brake.
+The [cruise calculation](../apex/longitudinal.py) follows
+[openpilot's planner](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/longitudinal_planner.py).
+It takes the lower of the model and cruise requests. Either source can
+request a hold. The update interval follows the simulation clock. Apex
+doesn't run the radar and lead-vehicle MPC. The static lane fit affects
+steering only. The supervisor still handles speed ceilings, a requested
+wait, the destination and expired plans.
 
-The static lane fit affects steering only. Italy applies **no CurveSpeed
-braking offset**. Speed limits, an explicit wait, destination stopping
-and plan expiry still apply. The [supervisor](../apex/supervision.py)
-reduces the speed ceiling as the front axle approaches the destination.
+In `drive.jsonl`, the tick's `longitudinal` object records the smoothed
+model request, curve offset, cruise request, target and hold decision.
+The target precedes driver input and pedal calibration. Check `cmd` for
+the commands sent to BeamNG and `sensor` for the vehicle response.
 
 ## Starting from rest
 
-Below 0.3 m/s, a selected acceleration below 0.1 m/s² normally holds the
+Below 0.3 m/s, a raw acceleration below 0.1 m/s² normally holds the
 brake. The tracker keeps steering and filter state during this hold.
+The predicted speed can rise before the direct request clears this
+threshold. The car may then wait even when the light is green.
 
 In the Web cockpit, `hesitant_start` gives the car one opportunity to
-start after explicit engagement. It requires a complete image pair,
-a sustained nonnegative request below 0.1 m/s², room ahead according
-to the model and a forecast that extends beyond one wheelbase.
-[Departure](../apex/departure.py) estimates the acceleration needed to
-reach the forecast speed one wheelbase ahead. A timer alone cannot
-trigger a start.
+move after engagement from rest. This is an Apex simulator feature.
+Springbok has no gas pedal input. The [helper](../apex/departure.py)
+applies a short pedal request in BeamNG, so the model sees the resulting
+motion in subsequent frames.
 
-The opportunity ends once the vehicle moves, the start window expires
-or the driver intervenes. It does not rearm at later stops during the
-same engagement. The helper is disabled for a physical G29.
+The Italy profile waits for 575 ms of fresh predictions with complete
+image history, a forward path beyond one wheelbase, room ahead and a
+direct action between −0.2 and 0.1 m/s² (exclusive). The lower bound
+allows the slight negative bias seen in stationary frames. A stronger
+braking request or a nearby lead cancels the pulse. The request lasts
+at most another 575 ms and targets the predicted speed one wheelbase
+ahead, up to 1 m/s. It cannot repeat at later stops, during rolling
+engagement or with a physical G29. The model can still stop again.
+This aid cannot identify a red light or determine right of way.
 
 The Web accelerator is a separate manual override. While pressed, it can
 override model braking and the predicted lead check. A requested wait

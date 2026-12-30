@@ -1,7 +1,7 @@
 """Offline comparison of the two longitudinal readouts in openpilot's modeld.
 
 Use archived pixels and past desire pulses only. There is deliberately no
-vehicle interface. The direct action is the active Springbok output.
+vehicle interface. The session profile selects which output is applied.
 """
 
 import json

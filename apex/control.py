@@ -14,6 +14,7 @@ from .junction import (
     turn_reach,
 )
 from .junction import turn_support as turn_support
+from .longitudinal import Cruise, should_stop
 from .spring import LONG_SMOOTH_SECONDS, MODEL_DT, T
 from .trajectory import _FIT as _FIT
 from .trajectory import _X as _X
@@ -21,6 +22,7 @@ from .trajectory import _forward_arc as _forward_arc
 from .trajectory import (
     lane_adjustment,
     preview_curvature,
+    preview_distance,
     route_fit,
     visual_weight,
 )
@@ -216,10 +218,16 @@ class Tracker:
         turn_sweep=False,
         model_path=False,
         route_fit_enabled=False,
+        openpilot_cruise=False,
+        lateral_source="trajectory",
     ):
+        self.openpilot_cruise = openpilot_cruise
         if model_path and (path_feedback or lane_feedback or turn_sweep or junction_preview):
             raise ValueError("Le suivi du modèle exclut les corrections de voie et de carrefour")
         self.model_path = model_path
+        if lateral_source not in ("action", "trajectory"):
+            raise ValueError("Source latérale Springbok invalide")
+        self.lateral_source = lateral_source
         if route_fit_enabled and not model_path:
             raise ValueError("Le recalage cartographique nécessite la trajectoire visuelle")
         self.route_fit_enabled = route_fit_enabled
@@ -276,6 +284,7 @@ class Tracker:
         self.reset()
 
     def reset(self):
+        self.cruise = Cruise() if self.openpilot_cruise else None
         self.steering = self.pedal = self.integral = 0.0
         self.acceleration = self.curvature = 0.0
         self.model_t = None
@@ -315,6 +324,8 @@ class Tracker:
         self.braking_speed = None
 
     def stop(self, dt, reason, emergency=False):
+        if self.cruise is not None:
+            self.cruise = Cruise()
         self.reset_longitudinal_feedback()
         self.integral = 0.0
         self.acceleration = self.curvature = 0.0
@@ -398,7 +409,10 @@ class Tracker:
             grade,
             stamp=plan.t,
             departure_help=departure_help,
-            curve_target=None if self.model_path else plan.curve_target,
+            curve_target=plan.curve_target
+            if self.openpilot_cruise or not self.model_path
+            else None,
+            model_speed=plan.origin.speed if self.cruise is not None else None,
             applied_brake=applied_brake,
             forecast_x=plan.details.get("forecast_x"),
         )
@@ -407,14 +421,22 @@ class Tracker:
         return cmd
 
     def _model_lateral(self, pose, local, near, v, lat, road, left_traffic):
-        """Use the predicted path when it reaches the preview distance."""
+        """Keep both visual readouts in the log, even when tracking the direct action."""
         arc = preview_curvature(local, near, v, self.wheelbase, follow_arcs=True)
         speed2 = max(v, 2.5) ** 2
         action_k = -lat / speed2
-        visual = action_k if arc is None else arc
-        self.visual_mix = dict(action_k=action_k, path_k=visual, path_weight=float(arc is not None))
+        use_path = self.lateral_source == "trajectory" and arc is not None
+        visual = arc if use_path else action_k
+        self.visual_mix = dict(
+            action_k=action_k, path_k=action_k if arc is None else arc, path_weight=float(use_path)
+        )
         if self.route_fit_enabled:
-            fit = route_fit(pose, road, visual, self.wheelbase, left_traffic)
+            # Compare the current action on the same horizon as the model path.
+            # A longer chord starts pulling toward the exit before the car turns.
+            distance = (
+                preview_distance(v, self.wheelbase) if self.lateral_source == "action" else None
+            )
+            fit = route_fit(pose, road, visual, self.wheelbase, left_traffic, distance=distance)
             if fit is not None:
                 reference, weight, error = fit
                 visual = reference + weight * (visual - reference)
@@ -817,11 +839,13 @@ class Tracker:
         applied_brake=None,
         forecast_x=None,
         departure_help=False,
+        model_speed=None,
     ):
         # openpilot v1.0 modeld.get_action_from_model. Beam steering is left
         # positive and the network uses right positive.
         lateral, forward = action
-        should_stop = v < 0.3 and forward < 0.1
+        sample_speed = v if model_speed is None or self.cruise is None else max(0.0, model_speed)
+        hold_requested = should_stop(sample_speed, forward)
         self._model_acceleration(forward, dt, stamp, curve_target, v, forecast_x)
         # Only departure help bridges a transient spike in the raw prediction.
         # Driver input still has to exceed the model's current request.
@@ -848,8 +872,14 @@ class Tracker:
             self.steering = self._steering_command(request, dt)
         else:
             self._steering_reference = None
-        accel = max(self.acceleration, start) if assisted else self.acceleration + self.accel_delta
-        accel = float(np.clip(accel + self.curve_offset, -4.0, MAX_DRIVE_ACCEL))
+        accel = self.acceleration + self.accel_delta + self.curve_offset
+        if self.cruise is not None:
+            accel, hold_requested = self.cruise.update(
+                stamp, sample_speed, min(self.speed_limit, cap), accel, hold_requested
+            )
+        if assisted:
+            accel = max(self.acceleration, start) + self.curve_offset
+        accel = float(np.clip(accel, -4.0, MAX_DRIVE_ACCEL))
         limit = min(cap, self.speed_limit)
         reason = (
             "Courbure prédite par Springbok" if limit == self.curve_speed else "Limite de vitesse"
@@ -862,7 +892,7 @@ class Tracker:
                 limit, reason = safe, "Distance de sécurité (simulateur)"
         if limit < 0.1:
             return self.stop(dt, reason)
-        if should_stop and not assisted:
+        if hold_requested and not assisted:
             # A normal model stop keeps the wheel and the acceleration filter
             # alive. Only a supervisory stop should unwind the steering.
             self.reset_longitudinal_feedback()

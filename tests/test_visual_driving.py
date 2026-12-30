@@ -75,6 +75,7 @@ def test_italy_uses_model_and_static_geometry_without_sign_rules():
     s = Supervisor(cfg)
     assert s.tracker.model_path and not s.tracker.virtual_rack
     assert s.tracker.route_fit_enabled
+    assert s.tracker.lateral_source == "action"
     assert not s.engage_from_plan and not s.tracker.standard_accel
     assert not s.tracker.path_feedback and not s.tracker.lane_feedback
     assert not s.intent.feedback and s.intent.enabled
@@ -106,6 +107,44 @@ def test_model_path_is_independent_of_route_labels_and_road_geometry(side):
     assert run("none") == run("turnLeft", sections=[object()], junction=object(), corridor=object())
     with pytest.raises(ValueError):
         Tracker(model_path=True, path_feedback=True)
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_direct_steering_keeps_the_action_when_the_path_bends_early(side):
+    from apex.control import Plan, Tracker
+    from apex.spring import T
+    from apex.types import Prediction
+
+    p = pose(speed=4.0)
+    theta = T * p.speed / 12.0
+    arc = np.column_stack((12.0 * np.sin(theta), side * 12.0 * (1.0 - np.cos(theta)), T * 0.0))
+    pred = Prediction(arc, action=(side * 0.3, 0.4), details=dict(speed=[p.speed] * len(T)))
+    tracker = Tracker(model_path=True, lateral_source="action", route_fit_enabled=True)
+    cmd = tracker.update(p, Plan(p, pred), 0.02, 0.2, road=[])
+    assert cmd.steering * side < 0
+    assert tracker.visual_mix["path_k"] * side > 0
+    assert tracker.visual_mix["path_weight"] == 0.0
+    assert tracker.curvature == pytest.approx(-side * tracker.lateral_jerk * 0.02 / p.speed**2)
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_action_map_correction_waits_for_the_bend_to_reach_the_preview(side):
+    from apex.control import Tracker
+    from apex.trajectory import preview_distance
+
+    p = pose()
+    tracker = Tracker(model_path=True, lateral_source="action", route_fit_enabled=True)
+    base = tracker.wheelbase
+    distance = preview_distance(p.speed, base)
+    start = math.sqrt(distance * (distance + base)) + 0.01
+    edges = [road(length=start), road((start, 0.0), side * math.pi / 3)]
+
+    def request(car):
+        return tracker._model_lateral(car, np.zeros((33, 3)), 0, car.speed, 0.0, edges, False)
+
+    assert request(p) == pytest.approx(0.0)
+    assert side * request(pose(x=base)) < 0.0
+    assert side * request(pose(speed=2 * p.speed)) < 0.0
 
 
 def test_static_fit_is_continuous_across_subdivisions_and_respects_visual_agreement():

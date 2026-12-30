@@ -702,7 +702,9 @@ class Supervisor:
         self.pedal_block = ""
         if not self.owned or self.revoked.is_set():
             return None
-        if self.departure is not None and (self.pedal_request > 0.02 or abs(pose.speed) >= 0.3):
+        if self.departure is not None and (
+            self.pedal_request > 0.02 or (abs(pose.speed) >= 0.3 and not self.departure.active)
+        ):
             self.departing = False
         if self._check_motion:
             self._check_motion = False
@@ -783,10 +785,15 @@ class Supervisor:
                         return self.tracker.stop(dt, self.status)
                     cap = min(cap, sqrt(4 * remaining))
                 if (
-                    abs(pose.speed) >= 0.3
+                    (abs(pose.speed) >= 0.3 and self.departure is None)
                     or self.advice.waiting
                     or self.manual_angle is not None
                     or self.nav.remaining is None
+                    or (
+                        self.departure is not None
+                        and self.departure.active
+                        and not self.plan.details.get("image_pair_complete", False)
+                    )
                 ):
                     self.departing = False
                 if self.plan.action is not None and (

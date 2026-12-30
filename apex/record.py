@@ -299,6 +299,19 @@ class Record:
             objects=sup.objects,
             plan_age_ms=round(1000.0 * (pose.t - sup.plan.t), 2) if sup.plan else None,
             curve_speed_m_s=sup.tracker.curve_speed if sup.plan else None,
+            longitudinal=(
+                dict(
+                    model=sup.tracker.acceleration,
+                    curve=sup.tracker.curve_offset,
+                    cruise=sup.tracker.cruise.acceleration,
+                    target=sup.tracker.cruise.target,
+                    should_stop=sup.tracker.cruise.stop,
+                )
+                if sup.plan
+                and sup.tracker.cruise is not None
+                and sup.tracker.cruise.stamp is not None
+                else None
+            ),
             visual_mix=sup.tracker.visual_mix if sup.plan else None,
             brake_bias_m_s2=sup.tracker.brake_bias if sup.plan else None,
             accel_delta_m_s2=sup.tracker.accel_delta

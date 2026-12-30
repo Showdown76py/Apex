@@ -4,8 +4,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .spring import T
 from .types import MAX_DRIVE_ACCEL
+
+# A small negative action is common on stationary frames, even when the
+# trajectory predicts a departure. These settings apply to the simulator only.
+BRAKE_CANCEL = -0.2  # m/s²
+HANDOFF_SPEED = 1.0  # m/s
 
 
 @dataclass
@@ -16,20 +20,27 @@ class Departure:
     deadline: float | None = None
     done: bool = False
 
+    @property
+    def active(self):
+        return self.deadline is not None and not self.done
+
     def request(self, pose, plan, wheelbase, room):
         """Return a net acceleration, or None to leave both pedals to the model."""
         if self.opened is None:
             self.opened = plan.t
-        if self.done or pose.t >= self.opened + T[-1] or abs(pose.speed) >= 0.3:
+        if self.active:
+            expired = pose.t >= self.deadline or abs(pose.speed) >= HANDOFF_SPEED
+        else:
+            expired = plan.t >= self.opened + 2 * self.confirmation or abs(pose.speed) >= 0.3
+        if self.done or expired:
             self.done = True
             return None
 
-        # A nearby lead, a brake request or a stationary forecast rules out
-        # assistance. Once the car has had help, don't start another attempt.
+        # Keep checking the latest image during the pulse.
         eligible = (
             plan.details.get("image_pair_complete", False)
-            and abs(plan.speed[0]) < 0.3
-            and plan.action[1] >= 0.0
+            and (self.active or abs(plan.speed[0]) < 0.3)
+            and plan.action[1] > BRAKE_CANCEL
             and room > 0.0
             and plan.speed[-1] > 0.3
             and pose.local(plan.world[-1])[0] > wheelbase
@@ -50,20 +61,15 @@ class Departure:
         if plan.t - self.waiting < self.confirmation:
             return None
 
-        # Use the speed forecast one wheelbase ahead to solve v² = v0² + 2as.
-        target = float(np.interp(wheelbase, plan.s, plan.speed))
-        v = max(0.0, pose.speed)
-        demand = min(MAX_DRIVE_ACCEL, room, (target**2 - v**2) / (2.0 * wheelbase))
-        if target <= 0.3 or demand <= 0.0:
+        target = min(HANDOFF_SPEED, float(np.interp(wheelbase, plan.s, plan.speed)))
+        if target <= max(0.3, pose.speed):
             self.done = self.deadline is not None
             self.waiting = None
             return None
+        # Give the next images time to show motion. Ending at the first
+        # standstill threshold can leave the model holding the brake again.
         if self.deadline is None:
-            if demand <= plan.action[1]:
-                return None
-            # Allow for drive response, but never keep pushing a stuck car.
-            self.deadline = pose.t + self.confirmation + (0.3 - v) / demand
-        if pose.t >= self.deadline:
-            self.done = True
-            return None
-        return demand
+            self.deadline = pose.t + self.confirmation
+        # Account for the time spent releasing the brake and ramping the pedal.
+        remaining = self.deadline - pose.t
+        return min(MAX_DRIVE_ACCEL, room, (target - max(0.0, pose.speed)) / remaining)
