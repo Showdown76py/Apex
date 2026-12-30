@@ -11,7 +11,7 @@ car actually took.
 
 *The French cockpit shown with a sample route and simulated telemetry.*
 
-**Simulation only.** Apex has no rule that enforces a stop at a STOP sign
+**This is for simulation only.** Apex has no rule that enforces a stop at a STOP sign
 or red light. It can drive through either, miss a turn or stay stopped
 when the road clears. Be ready to take over.
 
@@ -37,7 +37,8 @@ skips when optional files are missing.
 ### Drive in Italy
 
 Driving requires a licensed copy of [BeamNG.tech](https://beamng.tech/)
-0.41.0.0 and an NVIDIA GPU. Install a driver compatible with CUDA 12.
+(>=0.41.0.0 recommended) and an NVIDIA GPU. Install a driver compatible
+with CUDA 12.
 Follow the [installation guide](docs/install.md) to set up CUDA 12 and
 cuDNN 9 and point `beam.home` at the simulator. The
 [Italy profile](configs/italy.json) expects
@@ -62,7 +63,7 @@ cockpit on this computer with physical wheel access disabled.
 Open the [cockpit](http://127.0.0.1:8765/). The simulation starts paused.
 Keep the preset destination or pick another one on the map.
 
-| French control | Action |
+| Control (french) | Action |
 | --- | --- |
 | **Démarrer** or **Manuel** | Start with Apex driving or take the controls yourself. |
 | **Reprendre la main** | Return control to the driver. Esc in the cockpit or F12 also disengages Apex. |
@@ -92,13 +93,13 @@ a fresh checkout starts with an empty library.
 
 ## How the Italy profile drives
 
-- **Vision.** The [camera bridge](docs/beam.md#camera-geometry) extracts
+- **With vision:** the [camera bridge](docs/beam.md#camera-geometry) extracts
   narrow and wide views from one frame. Springbok uses recent images and
   [navigation requests](docs/policy70.md) to predict a 10-second path.
-- **Steering.** The [controller](docs/comma-realism.md) compares that
+- **Steering:** The [controller](docs/comma-realism.md) compares that
   path with static lane geometry from BeamNG's road network. The lane
   correction affects steering only.
-- **Pedals.** Apex derives acceleration from the predicted speed profile
+- **Pedals:** Apex derives acceleration from the predicted speed profile
   and applies speed and destination limits. Italy uses no additional
   CurveSpeed braking offset.
 
@@ -110,12 +111,12 @@ never applies to the physical G29.
 
 ## Credits
 
-**Simulator.** BeamNG GmbH (2026). [BeamNG.tech](https://www.beamng.tech/),
+The simulator is provided by BeamNG GmbH (2026). [BeamNG.tech](https://www.beamng.tech/),
 [version 0.41.0.0](https://beamng.tech/blog/beamng-tech-041/).
 Bremen, Germany. The vehicle physics, road network, traffic and camera
 images come from BeamNG.tech via [BeamNGpy](https://github.com/BeamNG/BeamNGpy).
 
-**Driving model.** [comma.ai](https://comma.ai/) developed
+As **driving model**, we are using [comma.ai's](https://comma.ai/)
 [Springbok](https://blog.comma.ai/1.0release-model-card/) and
 [openpilot](https://github.com/commaai/openpilot).
 Apex uses the published model weights and openpilot's output parser.
@@ -127,4 +128,4 @@ Development of this project was assisted by **GPT-6.3 Astra**.
 
 See the [third-party notices](THIRD_PARTY_NOTICES.md) for citation details
 and the openpilot license. The [repository guide](docs/repository.md)
-lists the files that stay local. No project-wide license has been selected.
+lists the files that stay local.
