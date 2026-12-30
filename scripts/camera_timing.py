@@ -41,7 +41,7 @@ def correspondences(folder, start, end, view):
 
 def optical_error(pairs, position, rotation, view, offset, lever, height):
     # Distance of the second observation from the epipolar line in pixels.
-    # The scene is static and the camera is rigidly mounted on the ETK.
+    # Moving objects can disagree with the rigid camera motion.
     focal, cy = (455.0, 151.8) if view == "wide" else (910.0, 47.6)
 
     def rays(x):
@@ -69,12 +69,15 @@ def optical_error(pairs, position, rotation, view, offset, lever, height):
 def measure(run, start, end, view="wide"):
     ticks, plans = [], []
     mount = (1.85, 0.0, 1.65)
+    lock = 510.0  # Older ETK recordings predate the trial geometry.
     for line in (run / "drive.jsonl").open(encoding="utf-8"):
         if not line.endswith("}\n"):
             continue
         row = json.loads(line)
         if row["event"] == "config":
             mount = row["config"]["beam"].get("spring_mount", mount)
+        if row["event"] in ("initial", "trial") and row.get("steering_lock"):
+            lock = float(row["steering_lock"])
         if row["event"] == "tick":
             ticks.append(row)
         if row["event"] == "plan" and row["accepted"]:
@@ -97,7 +100,7 @@ def measure(run, start, end, view="wide"):
     estimated = np.array([r["details"]["speed"][0] for r in p])
     actual = np.interp(st, t, speed)
     steer = np.array([r["sensor"]["steering_deg"] for r in ticks])
-    command = np.array([(r["cmd"] or {}).get("steering", 0) * 510 for r in ticks])
+    command = np.array([(r["cmd"] or {}).get("steering", 0) * lock for r in ticks])
     mask = (t > lo) & (t < hi)
     loss = [
         np.mean((steer[mask] - np.interp(t[mask] - s / 1000.0, t, command)) ** 2)
