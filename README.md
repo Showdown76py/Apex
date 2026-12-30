@@ -5,16 +5,16 @@
   </picture>
 </h1>
 
+![Apex switching from the route map to the camera as the Vivace E turns right](docs/apex-city.gif)
+
+*An autonomous right turn in Italy, replayed in the French web cockpit.*
+
 Apex connects [BeamNG.tech](https://www.beamng.tech/) by **BeamNG GmbH**
 to **Springbok**, the full-size driving model from
 [comma.ai's openpilot 1.0](https://blog.comma.ai/1.0release/).
 Choose a destination in the browser, watch the Vivace E drive through
 Italy, then replay a turn to compare the prediction with the path the
 car actually took.
-
-![Apex cockpit with a route map and vehicle telemetry](docs/cockpit.png)
-
-*The French cockpit shown with a sample route and simulated telemetry.*
 
 **This is for simulation only.** Apex has no rule that enforces a stop at a STOP sign
 or red light. It can drive through either, miss a turn or stay stopped
