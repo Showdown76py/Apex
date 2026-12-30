@@ -304,6 +304,7 @@ class Record:
                     model=sup.tracker.acceleration,
                     curve=sup.tracker.curve_offset,
                     cruise=sup.tracker.cruise.acceleration,
+                    lead=sup.tracker.cruise.lead_target,
                     target=sup.tracker.cruise.target,
                     should_stop=sup.tracker.cruise.stop,
                 )

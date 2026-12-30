@@ -212,6 +212,8 @@ class CpuRuntime(SpringRuntime):
             str(MODEL), sess_options=options, providers=["CPUExecutionProvider"]
         )
         self.session.disable_fallback()
+        self._current_options = ort.RunOptions()
+        self._current_options.only_execute_path_to_fetches = True
         if self.session.get_providers() != ["CPUExecutionProvider"]:
             raise RuntimeError("Le banc exige exclusivement le CPU")
         self.output_slices = _read_slices(self.session.get_modelmeta().custom_metadata_map)

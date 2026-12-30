@@ -12,6 +12,63 @@ from apex.spring import MODEL_DT, T
 from apex.types import Pose, Prediction
 
 
+def vision(speed, distance, lead_speed, prob=1.0):
+    return dict(
+        speed=[speed],
+        leads=[dict(x=distance + 1.52, v=lead_speed, a=[0.0] * 6)],
+        lead_prob=[prob],
+    )
+
+
+def test_lead_confidence_holds_through_a_missed_frame_then_clears():
+    c = Cruise()
+    d = vision(25, 30, 17)
+    assert c.update(0, 25, 36, 1, False, d)[0] < 0
+    d["lead_prob"][0] = 0.0
+    c.update(0.05, 25, 36, 1, False, d)
+    assert c.lead_target is not None
+    for i in range(2, 8):
+        c.update(i * 0.05, 25, 36, 1, False, d)
+    assert c.lead_target is None
+    assert c.update(2, 25, 36, 1, False, d)[0] > 0
+
+
+def test_second_lead_can_request_braking_and_speed_bias_cancels():
+    d = vision(30, 115, 35)
+    d["leads"].extend(vision(30, 45, 20)["leads"])
+    d["lead_prob"].append(0.95)
+    request, _ = Cruise().update(0, 30, 36, 1, False, d)
+    assert request < 0
+    d["speed"][0] += 3
+    for lead in d["leads"]:
+        lead["v"] += 3
+    assert Cruise().update(0, 30, 36, 1, False, d)[0] == pytest.approx(request)
+
+
+def test_disengaging_discards_lead_confidence_and_warm_start():
+    tracker = Tracker(model_path=True, openpilot_cruise=True)
+    tracker.cruise.update(0, 25, 36, 1, False, vision(25, 30, 17))
+    assert tracker.cruise.planner.previous is not None
+    tracker.stop(0.01, "disengaged")
+    assert tracker.cruise.planner.previous is None
+    assert not any(tracker.cruise.planner.confidence)
+    assert tracker.cruise.lead_target is None
+
+
+@pytest.mark.parametrize("speed,lead,gap", [(30, 22, 100), (15, 0, 85), (25, 0, 140)])
+def test_following_a_slower_or_stopped_vehicle(speed, lead, gap):
+    cruise = Cruise()
+    for i in range(400):
+        request, hold = cruise.update(
+            i * MODEL_DT, speed, 36, 1, False, vision(speed, gap, lead)
+        )
+        speed = max(0, speed + request * MODEL_DT)
+        gap += (lead - speed) * MODEL_DT
+        assert gap > 0
+    assert abs(speed - lead) < 1
+    assert hold == (lead == 0)
+
+
 @pytest.mark.parametrize("profile", ["city", "italy"])
 def test_shipped_profiles_prefer_direct_braking_over_an_accelerating_path(profile):
     config = Path(__file__).parents[1] / "configs" / f"{profile}.json"

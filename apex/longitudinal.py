@@ -4,10 +4,11 @@ Based on openpilot v1.0, longitudinal_planner.py and drive_helpers.py.
 The actuator adapter runs faster than the model, so update only on a new plan.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
+from .following import LeadPlanner
 from .spring import MODEL_DT
 
 # openpilot cruise jerk at 0, 10, 25 and 40 m/s, and opendbc's default bounds.
@@ -28,14 +29,17 @@ class Cruise:
     acceleration: float = 0.0
     target: float = 0.0
     stop: bool = False
+    lead_target: float | None = None
+    planner: LeadPlanner = field(default_factory=LeadPlanner, compare=False, repr=False)
 
-    def update(self, stamp, speed, set_speed, model_accel, model_stop):
+    def update(self, stamp, speed, set_speed, model_accel, model_stop, vision=None):
         if stamp is None:
             stamp = 0.0 if self.stamp is None else self.stamp + MODEL_DT
         if self.stamp is not None and stamp == self.stamp:
             return self.target, self.stop
         dt = stamp - self.stamp if self.stamp is not None else MODEL_DT
         if self.stamp is None or not 0.0 < dt <= 0.25:
+            self.planner = LeadPlanner()
             self.speed = speed
             self.acceleration = self.target = 0.0
             dt = MODEL_DT
@@ -48,7 +52,14 @@ class Cruise:
             np.clip(demand, min(self.acceleration, self.target) - step, self.acceleration + step)
         )
         previous = self.target
-        self.target = float(np.clip(min(self.acceleration, model_accel), ACCEL_MIN, ACCEL_MAX))
+        self.lead_target = self.planner.update(
+            vision, speed, self.speed, previous, dt, ACCEL_MIN, ACCEL_MAX
+        )
+        request = min(self.acceleration, model_accel)
         self.stop = model_stop or should_stop(speed, self.acceleration)
+        if self.lead_target is not None:
+            request = min(request, self.lead_target)
+            self.stop |= should_stop(speed, self.lead_target)
+        self.target = float(np.clip(request, ACCEL_MIN, ACCEL_MAX))
         self.speed += 0.5 * dt * (previous + self.target)
         return self.target, self.stop

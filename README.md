@@ -108,7 +108,9 @@ with an empty library.
   with Springbok's direct steering action. It checks the resulting arc
   against the static lane geometry. This correction affects steering only.
 - **Pedals:** Springbok supplies a direct acceleration request. Apex
-  smooths it and applies openpilot's curve and cruise calculations.
+  smooths it and compares it with cruise control and a vision-only
+  following planner adapted from openpilot. The planner uses the
+  predicted speed and acceleration of vehicles ahead.
   The vehicle adapter translates the result into throttle and brake.
   A red light can still be missed, and a green light can leave the car
   waiting. Signal annotations only appear on the dashboard and in logs.

@@ -116,12 +116,19 @@ def _details(parsed, plan, desire, pulse, count, lever):
         lead_prob=parsed["lead_prob"][0].tolist(),
         desire_state=parsed["desire_state"][0].tolist(),
     )
-    # Log the current lead in device coordinates, omitting the +2 s and +4 s hypotheses.
+    # Keep the original display fields for older readers.
     for key, name in (("lead", "lead_xy"), ("lead_stds", "lead_xy_std")):
         if key in parsed:
             xy = np.asarray(parsed[key])[0, 0, 0, :2]
             if np.isfinite(xy).all():
                 details[name] = xy.tolist()
+    if "lead" in parsed:
+        leads = np.asarray(parsed["lead"])[0, :2]
+        if leads.shape == (2, 6, 4) and np.isfinite(leads).all():
+            details["leads"] = [
+                dict(x=float(lead[0, 0]), v=float(lead[0, 2]), a=lead[:, 3].tolist())
+                for lead in leads
+            ]
     return details
 
 
@@ -159,6 +166,8 @@ def decode(parsed, desire, pulse, count, lever, *, action_t=None, longitudinal_s
         raise ValueError("Prédiction Springbok invalide")
     xyz = _rear_axle_path(plan, lever)
     details = _details(parsed, plan, desire, pulse, count, lever)
+    if action_t is not None:
+        details["actuator_delay"] = float(action_t) - LONG_SMOOTH_SECONDS - MODEL_DT * 1.5
     longitudinal = _longitudinal(plan, float(action[1]), action_t, longitudinal_source, details)
     return Prediction(xyz, action=(float(action[0]), longitudinal), details=details)
 

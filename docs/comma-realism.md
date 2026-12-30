@@ -81,14 +81,21 @@ zero road bank because the simulated body also rolls on its suspension.
 
 The [cruise calculation](../apex/longitudinal.py) follows
 [openpilot's planner](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/longitudinal_planner.py).
-It takes the lower of the model and cruise requests. Either source can
-request a hold. The update interval follows the simulation clock. Apex
-doesn't run the radar and lead-vehicle MPC. The static lane fit affects
-steering only. The supervisor still handles speed ceilings, a requested
-wait, the destination and expired plans.
+It takes the lowest acceleration requested by the model, cruise control
+and the [lead planner](../apex/following.py). Each can request a hold.
+The update interval follows the simulation clock.
+
+The lead planner uses Springbok's first two vehicle hypotheses. It follows
+the vision path in [radard](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/radard.py)
+to estimate relative speed. It reads no traffic positions from BeamNG.
+The prediction grid, following distance and cost weights come from
+[openpilot's longitudinal MPC](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/longitudinal_mpc_lib/long_mpc.py).
+Apex uses a linearized NumPy solve with projected acceleration bounds.
+Its results can differ from acados, especially near standstill or under
+hard braking. A missed or poorly estimated lead can still cause a crash.
 
 In `drive.jsonl`, the tick's `longitudinal` object records the smoothed
-model request, curve offset, cruise request, target and hold decision.
+model request, curve offset, cruise request, lead request, target and hold decision.
 The target precedes driver input and pedal calibration. Check `cmd` for
 the commands sent to BeamNG and `sensor` for the vehicle response.
 

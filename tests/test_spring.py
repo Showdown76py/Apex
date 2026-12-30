@@ -48,6 +48,8 @@ def test_units_and_direction():
     pred = decode(raw, 1, 1, 35, 1.85)
     assert pred.details["lead_xy"] == [8.0, -1.0]
     assert pred.details["lead_xy_std"] == [0.25, 0.25]
+    assert pred.details["leads"][0] == dict(x=8, v=2, a=[3, 0, 0, 0, 0, 0])
+    assert len(pred.details["leads"]) == 2
     assert pred.xyz[-1].tolist() == [50.0, -1.0, 0.0]
     assert pred.details["probs"] == [1, 3, 5, 7]
     assert T[16] == 2.5 and X[-1] == 192 and T[-1] == 10

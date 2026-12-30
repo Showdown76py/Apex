@@ -416,6 +416,7 @@ class Tracker:
             if self.openpilot_cruise or not self.model_path
             else None,
             model_speed=plan.origin.speed if self.cruise is not None else None,
+            vision=plan.details,
             applied_brake=applied_brake,
             forecast_x=plan.details.get("forecast_x"),
         )
@@ -843,6 +844,7 @@ class Tracker:
         forecast_x=None,
         departure_help=False,
         model_speed=None,
+        vision=None,
     ):
         # openpilot v1.0 modeld.get_action_from_model. Beam steering is left
         # positive and the network uses right positive.
@@ -878,7 +880,7 @@ class Tracker:
         accel = self.acceleration + self.accel_delta + self.curve_offset
         if self.cruise is not None:
             accel, hold_requested = self.cruise.update(
-                stamp, sample_speed, min(self.speed_limit, cap), accel, hold_requested
+                stamp, sample_speed, min(self.speed_limit, cap), accel, hold_requested, vision
             )
         if assisted:
             accel = max(self.acceleration, start) + self.curve_offset
