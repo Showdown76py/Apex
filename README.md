@@ -122,6 +122,12 @@ model. The [short pedal request](docs/comma-realism.md) can override
 slight braking at standstill. It stays off at subsequent stops during
 that engagement and never applies to the physical G29.
 
+## Contributing
+
+The [contributor guide](CONTRIBUTING.md) covers setup, replay comparisons
+and pull requests. Read the [driving rules](AGENTS.md) before changing
+what the model sees or how Apex applies its predictions.
+
 ## Credits
 
 The simulator is provided by BeamNG GmbH (2026). [BeamNG.tech](https://www.beamng.tech/),
