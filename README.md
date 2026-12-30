@@ -1,4 +1,9 @@
-# Apex for BeamNG.tech
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/apex-dark.svg">
+    <img alt="Apex for BeamNG.tech" src="docs/brand/apex.svg" width="350">
+  </picture>
+</h1>
 
 Apex connects [BeamNG.tech](https://www.beamng.tech/) by **BeamNG GmbH**
 to **Springbok**, the full-size driving model from
