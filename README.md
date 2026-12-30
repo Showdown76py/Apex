@@ -5,9 +5,9 @@
   </picture>
 </h1>
 
-![Apex switching from the route map to the camera as the Vivace E turns right](docs/apex-city.gif)
+![Apex switches from the route map to the camera as the Vivace E takes the first exit at a roundabout](docs/apex-city.gif)
 
-*An autonomous right turn in Italy, replayed in the French web cockpit.*
+*Apex signals automatically and exits a roundabout in Italy behind another car. Replayed in the French web cockpit.*
 
 Apex connects [BeamNG.tech](https://www.beamng.tech/) by **BeamNG GmbH**
 to **Springbok**, the full-size driving model from
