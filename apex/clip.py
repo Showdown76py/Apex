@@ -239,8 +239,8 @@ class Clip:
         m = np.array([[-b, a], [a, b]])
         origin = self.positions[i]
         offset = np.array([w / 2, h * 0.795])
-        ahead = min(65.0, max(17.0, abs(s["speed"]) * 3.5 + 10.0))
-        step = 10 if ahead > 35 else 5
+        ahead = s["ahead_m"]
+        step = 5
         q = h * 0.77 / ahead
 
         def screen(world):
@@ -269,7 +269,7 @@ class Clip:
             p.line(pointlist(path), fill=tone, width=11, joint="curve")
         dotted(p, screen(self.positions[lo:hi]), 5, 16.0, 27.0)
         x, y = offset
-        vehicle = clip_art.car(round(np.clip(q * 2.0, 33.0, 72.0)))
+        vehicle = clip_art.car(round(np.clip(q * 2.0, 33.0, 72.0)), s["lamps"])
         graph.paste(vehicle, (int(x - vehicle.width / 2), int(y - vehicle.height * 0.78)), vehicle)
         reduced = cv2.resize(np.asarray(graph), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         image.paste(Image.fromarray(reduced), (880, 55))
@@ -290,10 +290,14 @@ class Clip:
         label(g, 1146, 468, "/  " + stamp(self.end), 17, SOFT)
 
     @staticmethod
-    def _speed(g, s):
+    def _speed(image, g, s):
         speed = round(abs(s["speed"]) * 3.6)
         label(g, 110, 560, speed, 82, INK, False, "mm")
         label(g, 110, 625, "km/h", 18, SOFT, False, "mm")
+        for bit, x in ((1, 31), (2, 150)):
+            if (s["indicators"] | s["lamps"]) & bit:
+                arrow = clip_art.indicator(bit == 2, bool(s["lamps"] & bit))
+                image.paste(arrow, (x, 613), arrow)
         target = s.get("target")
         if target is not None:
             g.ellipse((177, 532, 239, 594), outline="#b6c1ce", width=2)
@@ -318,18 +322,34 @@ class Clip:
 
     @staticmethod
     def _pedals(g, s):
-        for y, key, title, color in (
-            (539, "gas", "Accélérateur", MINT),
-            (610, "brake", "Frein", CORAL),
-        ):
-            value = max(0.0, min(1.0, s[key]))
-            label(g, 624, y, title, 19, INK)
-            label(g, 884, y, f"{round(100 * value)} %", 18, INK, True, "rm")
-            g.rounded_rectangle((624, y + 21, 884, y + 29), radius=4, fill=LINE)
-            if value > 0:
-                g.rounded_rectangle(
-                    (624, y + 21, 624 + round(260 * value), y + 29), radius=4, fill=color
-                )
+        left, mid, right = 618, 755, 892
+        accel = s["model_accel"]
+        if accel is None:
+            title, value = "Pédales", f"{abs(s['effort']) * 100:.0f} %"
+        else:
+            title = "Consigne lissée"
+            value = f"{accel:+.2f} m/s²".replace(".", ",").replace("-", "−")
+        label(g, left, 530, title, 17, SOFT)
+        label(g, right, 530, value, 20, INK, True, "rm")
+        g.rounded_rectangle((left, 554, right, 564), radius=5, fill=LINE)
+        delta = round((right - mid) * s["effort"])
+        if delta:
+            start, end = sorted((mid, mid + delta))
+            g.rounded_rectangle(
+                (start, 554, end, 564),
+                radius=min(abs(delta) // 2, 5),
+                fill=MINT if delta < 0 else INK,
+            )
+        g.line((mid, 549, mid, 569), fill="#8a939e", width=2)
+        label(g, left, 585, f"Frein {s['brake'] * 100:.0f} %", 16, MINT)
+        label(g, right, 585, f"Gaz {s['gas'] * 100:.0f} %", 16, INK, False, "rm")
+        if s["manual_gas"]:
+            g.rounded_rectangle((left, 608, right, 644), radius=9, fill="#e1edff")
+            text = "Pédale bloquée" if s.get("pedal_block") else "Accélérateur manuel"
+            label(g, left + 11, 625, text, 16, "#155ac4", True)
+            label(g, right - 11, 625, f"{s['manual_gas'] * 100:.0f} %", 17, "#155ac4", True, "rm")
+        elif s.get("status") == "Aide au démarrage":
+            label(g, left, 625, "Aide au démarrage", 16, BLUE, True)
 
     def render(self, index):
         t = self.begin + index / self.fps
@@ -344,7 +364,7 @@ class Clip:
             label(g, 440, 220, "Image indisponible", 20, PAPER, True, "mm")
         self._trajectory(image, g, i, s, t)
         self._status(g, s, t, warning)
-        self._speed(g, s)
+        self._speed(image, g, s)
         self._steering(image, g, s)
         self._pedals(g, s)
         x, y = self.route[i - self.first]

@@ -88,26 +88,37 @@ recordings with BeamNG closed, start the standalone viewer.
 
 Open [Replay](http://127.0.0.1:8766/replay), select a recording and use
 **Plan précédent** or **Plan suivant** to step between predictions.
-**Export MP4** requires FFmpeg with `libx264`. Recordings stay local and
-a fresh checkout starts with an empty library.
+The viewer and MP4 clips show the recorded turn signals and highlight
+driver throttle input in blue. The bar shows the model's filtered request
+in black for acceleration and green for deceleration. In manual mode or
+when the recording lacks that request, **Pédales** shows pedal input instead.
+Zoom follows vehicle speed, so a change in prediction length leaves the
+scale alone.
+
+Choose a start and end time for a shorter clip. **Export MP4** requires
+FFmpeg with `libx264`. Recordings stay local and a fresh checkout starts
+with an empty library.
 
 ## How the Italy profile drives
 
 - **With vision:** the [camera bridge](docs/beam.md#camera-geometry) extracts
   narrow and wide views from one frame. Springbok uses recent images and
   [navigation requests](docs/policy70.md) to predict a 10-second path.
-- **Steering:** The [controller](docs/comma-realism.md) compares that
-  path with static lane geometry from BeamNG's road network. The lane
-  correction affects steering only.
-- **Pedals:** Apex derives acceleration from the predicted speed profile
-  and applies speed and destination limits. Italy uses no additional
-  CurveSpeed braking offset.
+- **Steering:** In Italy the [controller](docs/comma-realism.md) starts
+  with Springbok's direct steering action. It checks the resulting arc
+  against the static lane geometry. This correction affects steering only.
+- **Pedals:** Springbok supplies a direct acceleration request. Apex
+  smooths it and applies openpilot's curve and cruise calculations.
+  The vehicle adapter translates the result into throttle and brake.
+  A red light can still be missed, and a green light can leave the car
+  waiting. Signal annotations only appear on the dashboard and in logs.
 
 In software-only sessions, Italy's `hesitant_start` can help a stationary
 car move off once after you engage Apex. It requires a complete camera
 pair, a forecast of forward movement and room ahead according to the
-model. It stays off at subsequent stops during that engagement and
-never applies to the physical G29.
+model. The [short pedal request](docs/comma-realism.md) can override
+slight braking at standstill. It stays off at subsequent stops during
+that engagement and never applies to the physical G29.
 
 ## Credits
 

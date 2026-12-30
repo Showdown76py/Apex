@@ -109,6 +109,30 @@ def test_trim_preserves_current_prediction_until_a_real_break(saved):
     assert legend(cut.render(0)) != legend(cut.render(10))
 
 
+def test_clip_preserves_the_pedal_source_blink_phase_and_framing_on_seek(saved):
+    p = saved / "drive.jsonl"
+    rows = [json.loads(line) for line in p.read_text().splitlines()]
+    for i, row in enumerate(r for r in rows if r["event"] == "tick"):
+        row["sensor"].update(indicators=3, lamps=1 if i < 5 else 2, vel=[i, 0, 0])
+        row["pedal_request"] = 0.8 if i < 5 else 0
+        row["longitudinal"] = dict(model=-1.75 if i < 5 else 1.75)
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    full = Clip(saved, "wide")
+    cut = Clip(saved, "wide", 0.3, 0.9)
+    after = cut.render(6)
+    before = cut.render(0)
+    assert before.getpixel((720, 559)) == (18, 147, 108)
+    assert after.getpixel((790, 559)) == (22, 28, 35)
+    assert before.getpixel((50, 626)) == after.getpixel((168, 626)) == (0, 153, 99)
+    assert before.getpixel((168, 626)) == after.getpixel((50, 626))
+    assert before.getpixel((622, 625)) != after.getpixel((622, 625))
+    # The dashed trail stops at the clip boundaries. Compare the grid and
+    # scale to the left of the trail, then seek back to the same frame.
+    scale = (880, 55, 1030, 440)
+    assert before.crop(scale).tobytes() == full.render(6).crop(scale).tobytes()
+    assert after.tobytes() == cut.render(6).tobytes()
+
+
 def test_trace_break_does_not_add_teleport_distance(saved):
     p = saved / "drive.jsonl"
     rows = [json.loads(line) for line in p.read_text().splitlines()]

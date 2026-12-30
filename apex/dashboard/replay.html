@@ -121,9 +121,87 @@
         font-weight: 450;
         letter-spacing: -0.03em;
       }
+      .speedCluster {
+        text-align: center;
+        width: 118px;
+        max-width: 100%;
+      }
       #replayLamps {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      #replayLamps svg {
+        width: 26px;
+        height: 19px;
+        fill: #b1d6c6;
+        visibility: hidden;
+      }
+      #replayLamps .selected {
+        visibility: visible;
+      }
+      #replayLamps .lit {
+        fill: #009963;
+      }
+      #rightLamp {
+        transform: scaleX(-1);
+      }
+      .effort {
+        flex: 1 1 235px;
+        max-width: 330px;
+        font-size: 13px;
+      }
+      .effortRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      #effortValue {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .effortTrack {
+        height: 7px;
+        position: relative;
+        background: #dfe4ea;
+        margin: 8px 0;
+        border-radius: 6px;
+      }
+      .effortTrack::after {
+        content: '';
+        position: absolute;
+        inset: -4px auto -4px calc(50% - 1px);
+        width: 2px;
+        background: #8a939e;
+      }
+      #effortBar {
+        position: absolute;
+        inset-block: 0;
+        border-radius: 6px;
+        background: #161c23;
+        left: 50%;
+      }
+      #effortBar.negative {
+        left: auto;
+        right: 50%;
+        background: #12936c;
+      }
+      .effortRow .green {
         color: #087044;
-        font-size: 14px;
+      }
+      #inputBadge {
+        color: var(--blue);
+        background: var(--selected);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        display: inline-block;
+      }
+      #inputBadge:empty {
+        display: none;
       }
       .hero .mode {
         flex: 1 1 150px;
@@ -400,34 +478,6 @@
         grid-template-columns: 1.3fr 1fr 1fr;
         gap: 24px;
       }
-      .bar {
-        height: 6px;
-        background: #dce1e8;
-        border-radius: 4px;
-        overflow: hidden;
-        flex: 1;
-      }
-      .bar div {
-        height: 100%;
-        width: 0;
-        background: var(--blue);
-      }
-      .bar #brakeBar {
-        background: var(--warn);
-      }
-      .meter {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 6px 0;
-      }
-      .meter label {
-        width: 43px;
-      }
-      .meter span {
-        width: 50px;
-        text-align: right;
-      }
       #reason {
         max-height: 120px;
         overflow: auto;
@@ -512,8 +562,33 @@
         .hero {
           gap: 16px;
         }
+        .hero .effort {
+          flex-basis: 210px;
+        }
+      }
+      @media (min-width: 731px) and (max-width: 1040px) {
+        .hero {
+          display: grid;
+          grid-template-columns: 110px 95px minmax(0, 1fr) minmax(230px, 1.25fr);
+          gap: 8px 18px;
+        }
+        .hero .stats {
+          grid-column: 1 / -1;
+          margin: 0;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .hero .stats b {
+          display: inline;
+          font-size: 14px;
+          margin-left: 6px;
+        }
       }
       @media (max-width: 899px) {
+        .hero .effort {
+          flex: 1 1 260px;
+          max-width: none;
+        }
         main {
           padding: 0 16px 24px;
         }
@@ -591,6 +666,9 @@
         .hero .push {
           margin-left: 0;
         }
+        .hero .stats {
+          display: contents;
+        }
         .hero b {
           font-size: 16px;
         }
@@ -605,6 +683,10 @@
         }
         .hero .mode {
           align-self: center;
+        }
+        .hero .effort {
+          grid-column: 1 / -1;
+          grid-row: 2;
         }
         #views:not(.pair) {
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -741,16 +823,41 @@
           <aside id="note"></aside>
         </div>
         <div class="row hero">
-          <div><b id="speed">–</b> <small>km/h</small> <b id="replayLamps"></b></div>
+          <div class="speedCluster">
+            <b id="speed">–</b>
+            <div id="replayLamps" role="group">
+              <svg id="leftLamp" viewBox="0 0 36 26" aria-hidden="true">
+                <path d="M1 13 16 1v7h19v10H16v7Z" />
+              </svg>
+              <small>km/h</small>
+              <svg id="rightLamp" viewBox="0 0 36 26" aria-hidden="true">
+                <path d="M1 13 16 1v7h19v10H16v7Z" />
+              </svg>
+            </div>
+          </div>
           <div><label>Cible</label><b id="target">–</b></div>
           <div class="mode">
             <b id="mode"></b>
             <aside id="status"></aside>
             <aside id="signal"></aside>
+            <span id="inputBadge"></span>
           </div>
-          <div class="push"><label>Distance autonome</label><b id="distance">–</b></div>
-          <div><label>Plans acceptés</label><b id="plans">–</b></div>
-          <div><label>Temps réel ×</label><b id="rtf">–</b></div>
+          <div class="effort">
+            <div class="effortRow" title="Consigne longitudinale du modèle après lissage, ou pédales si elle est indisponible">
+              <span id="effortSource" class="dim"></span>
+              <span id="effortValue"></span>
+            </div>
+            <div class="effortTrack" aria-hidden="true"><div id="effortBar"></div></div>
+            <div class="effortRow" title="Pédales mesurées dans BeamNG">
+              <span class="green">Frein <span id="brake"></span></span>
+              <span>Gaz <span id="gas"></span></span>
+            </div>
+          </div>
+          <div class="row stats push">
+            <div><label>Distance autonome</label><b id="distance">–</b></div>
+            <div><label>Plans acceptés</label><b id="plans">–</b></div>
+            <div><label>Temps réel ×</label><b id="rtf">–</b></div>
+          </div>
         </div>
         <div class="grid">
           <article>
@@ -951,16 +1058,7 @@
           </article>
           <article>
             <h2 id="nav">Commandes mesurées</h2>
-            <div class="meter">
-              <label>Gaz</label>
-              <div class="bar"><div id="gasBar"></div></div>
-              <span id="gas"></span>
-            </div>
-            <div class="meter">
-              <label>Frein</label>
-              <div class="bar"><div id="brakeBar"></div></div>
-              <span id="brake"></span>
-            </div>
+            <div id="pedalDetail"></div>
             <aside id="angle"></aside>
           </article>
           <article>
@@ -1554,9 +1652,8 @@
           (y - s.pos[1]) * dx - (x - s.pos[0]) * dy,
         ]
         const pred = plan ? [plan.origin, ...plan.points].map(local) : [],
-          reach = Math.min(75, Math.max(15, ...pred.map((p) => p[0]))),
-          step = reach > 30 ? 10 : 5
-        const q = (h * 0.76) / (Math.ceil(reach / step) * step),
+          step = 5
+        const q = (h * 0.77) / (s.ahead_m ?? 35),
           pt = ([x, y]) => [w / 2 - y * q, h * 0.8 - x * q]
         const line = (points, color, width = 1) => {
           g.beginPath()
@@ -1572,18 +1669,19 @@
           g.fill()
         }
         put('scale', 'Grille de ' + step + ' m')
-        for (let i = -100; i <= 100; i += step) {
+        const extent = Math.ceil(Math.max(w / 2, h) / (q * step)) * step
+        for (let i = -extent; i <= extent; i += step) {
           line(
             [
-              [i, -100],
-              [i, 100],
+              [i, -extent],
+              [i, extent],
             ],
             '#d6dee7'
           )
           line(
             [
-              [-100, i],
-              [100, i],
+              [-extent, i],
+              [extent, i],
             ],
             '#d6dee7'
           )
@@ -1631,6 +1729,39 @@
         g.fill()
         g.fillStyle = '#dbe9f5'
         g.fillRect(x - 0.72 * q, y - 2.7 * q, q * 1.44, 0.83 * q)
+        if (!s.terminal && s.lamps) {
+          for (const side of [-1, 1]) {
+            if (!(s.lamps & (side < 0 ? 1 : 2))) continue
+            for (const end of [3.35, -0.55])
+              dot([end, -side * 0.69], Math.max(1.7, q * 0.2), '#ffae00')
+          }
+        }
+      }
+      function instruments(s) {
+        const valid = s && !s.terminal
+        const lit = valid ? s.lamps || 0 : 0
+        const blinkers = valid ? (s.indicators | lit) & 3 : 0
+        const lamps = $('replayLamps')
+        lamps.title = ['Clignotants éteints', 'Clignotant gauche', 'Clignotant droit', 'Feux de détresse'][blinkers]
+        lamps.setAttribute('aria-label', lamps.title)
+        for (const [id, bit] of [['leftLamp', 1], ['rightLamp', 2]]) {
+          $(id).classList.toggle('selected', !!(blinkers & bit))
+          $(id).classList.toggle('lit', !!(lit & bit))
+        }
+        const effort = valid ? (s.effort ?? s.gas - s.brake) : 0
+        $('effortBar').classList.toggle('negative', effort < 0)
+        $('effortBar').style.width = Math.min(1, Math.abs(effort)) * 50 + '%'
+        const manual = valid && s.manual_gas > 0
+        const input = manual
+          ? (s.pedal_block ? 'Pédale bloquée' : 'Accélérateur manuel') + ' · ' + fmt(s.manual_gas * 100, 0) + ' %'
+          : ''
+        put('inputBadge', input)
+        put('effortSource', valid ? (s.model_accel == null ? 'Pédales' : 'Consigne lissée') : '')
+        put('effortValue', !valid ? '–' : s.model_accel == null
+          ? fmt(Math.abs(effort) * 100, 0) + ' %'
+          : (s.model_accel >= 0.005 ? '+' : '') + fmt(s.model_accel, 2) + ' m/s²')
+        for (const k of ['gas', 'brake']) put(k, valid ? fmt(100 * s[k], 0) + ' %' : '–')
+        put('pedalDetail', valid ? [lamps.title, s.pedal_block || input].filter(Boolean).join(' · ') : '')
       }
       function show(i) {
         if (!data) return
@@ -1645,7 +1776,7 @@
         put('speed', fmt(3.6 * s.speed, 0))
         put('target', s.target == null ? '–' : fmt(s.target * 3.6, 0) + ' km/h')
         put('mode', s.mode)
-        put('status', s.status)
+        put('status', s.manual_gas && s.status === 'Accélération depuis le site' ? '' : s.status)
         const turn = s.nav?.match(/^Turn (left|right) in (\d+)m$/)
         const nav = turn
           ? 'À ' + (turn[1] === 'left' ? 'gauche' : 'droite') + ' dans ' + turn[2] + ' m'
@@ -1653,10 +1784,7 @@
             ? 'Tout droit'
             : s.nav || 'Commandes mesurées'
         put('nav', nav + (s.remaining != null ? ', ' + fmt(s.remaining, 0) + ' m restants' : ''))
-        for (let k of ['gas', 'brake']) {
-          put(k, fmt(100 * s[k], 0) + ' %')
-          $(k + 'Bar').style.width = 100 * s[k] + '%'
-        }
+        instruments(s)
         const sig = {
           go: 'Feu vert',
           alert: 'Feu orange',
@@ -1685,11 +1813,6 @@
           w?.armed && Number.isFinite(w.velocity_deg_s)
             ? ', ' + fmt(Math.abs(w.velocity_deg_s), 0) + '°/s'
             : ''
-        const lamps = $('replayLamps')
-        lamps.textContent = ['', 'Gauche', 'Droite', 'Détresse'][s.indicators || 0] || ''
-        lamps.title =
-          ['', 'Clignotant gauche', 'Clignotant droit', 'Feux de détresse'][s.indicators || 0] || ''
-        lamps.style.color = s.lamps ? '#087044' : '#535e6c'
         put(
           'angle',
           'Jeu ' +
@@ -1748,10 +1871,6 @@
           put('status', 'Sans commande enregistrée')
           put('nav', 'Dernière pose connue à ' + time(s.last))
           put('angle', 'Télémétrie indisponible')
-          for (let k of ['gas', 'brake']) {
-            put(k, '–')
-            $(k + 'Bar').style.width = '0%'
-          }
         }
         if (p?.action)
           put(
@@ -1945,7 +2064,6 @@
           'mode',
           'status',
           'signal',
-          'replayLamps',
           'clock',
           'info',
           'cam',
@@ -1970,7 +2088,7 @@
           put(id, '')
         $('bar').max = $('bar').value = 0
         $('bar').removeAttribute('aria-valuetext')
-        $('gasBar').style.width = $('brakeBar').style.width = '0%'
+        instruments(null)
         const heading = document.createElement('strong')
         heading.textContent = title
         $('notice').classList.toggle('error', failed)
@@ -2076,6 +2194,13 @@
               sig = { go: 'Feu vert', alert: 'Feu orange', stop: 'Feu rouge', briefStop: 'Stop en approche' }[
                 s.signal
               ]
+            if (s.manual_gas && !prev?.manual_gas)
+              events.push({ t: s.t, v: 'Accélérateur manuel' })
+            if (s.indicators && s.indicators !== prev?.indicators)
+              events.push({
+                t: s.t,
+                v: ['', 'Clignotant gauche', 'Clignotant droit', 'Feux de détresse'][s.indicators],
+              })
             if (
               a.reroutes == null &&
               Number.isFinite(s.remaining) &&

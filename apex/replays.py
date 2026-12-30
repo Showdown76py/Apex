@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from itertools import islice
-from math import isfinite
+from math import expm1, hypot, isfinite
 from pathlib import Path
 from threading import Lock
 from typing import NamedTuple
@@ -411,10 +411,56 @@ def _plan(event, camera_lever):
     )
 
 
+def _manual_gas(event, cmd):
+    """Keep the driver's input separate from the throttle applied by the car."""
+    joystick = event.get("joystick_gas")
+    if joystick is not None:
+        return joystick
+    requested = event.get("pedal_request") or 0.0
+    if requested > 0.02:
+        return requested
+    wheel = event.get("wheel") or {}
+    if wheel.get("connected") and not wheel.get("virtual") and wheel.get("throttle", 0) > 0.04:
+        return wheel["throttle"]
+    # Older joystick recordings have only the command after speed limiting.
+    if (cmd.get("intervention") or "").startswith("Joystick"):
+        return cmd.get("throttle", 0.0)
+    return 0.0
+
+
+def _map_ranges(ticks, notes):
+    """Compute framing once in replay time, independent of seeks, trims and FPS."""
+    cuts = iter(note["t"] for note in notes if note["kind"] == "interruption")
+    cut = next(cuts, float("inf"))
+    previous = None
+    for tick in ticks:
+        # A stable neighbourhood at rest, roughly four seconds ahead at speed.
+        target = min(75.0, hypot(20.0, 4.0 * tick["speed"]))
+        dt = tick["t"] - previous if previous is not None else 0.0
+        if previous is None or tick["t"] >= cut or dt > 0.55:
+            ahead = target
+            while cut <= tick["t"]:
+                cut = next(cuts, float("inf"))
+        elif dt > 0.0:
+            # Scale changes are relative, so a change at low speed feels
+            # as gradual as one on the motorway.
+            change = (target - ahead) * -expm1(-dt / 1.5)
+            limit = ahead * 0.18 * dt
+            ahead += max(-limit, min(limit, change))
+        tick["ahead_m"] = round(ahead, 3)
+        previous = tick["t"]
+
+
 def _tick(event, offset):
     sensor = event["sensor"]
     cmd = event.get("cmd") or {}
     signal = event.get("signal") or {}
+    pilot = event.get("mode") == "Autonome"
+    accel = (event.get("longitudinal") or {}).get("model") if pilot else None
+    # The bar represents signed demand, not measured battery power.
+    effort = sensor["throttle"] - sensor["brake"] if accel is None else accel / 3.5
+    indicators = sensor.get("indicators", 0)
+    manual = _manual_gas(event, cmd)
     return dict(
         t=sensor["t"] + offset,
         pos=sensor["pos"],
@@ -432,8 +478,12 @@ def _tick(event, offset):
         steer=sensor["steering_deg"],
         gas=sensor["throttle"],
         brake=sensor["brake"],
-        indicators=sensor.get("indicators", 0),
-        lamps=sensor.get("lamps", 0),
+        indicators=indicators,
+        lamps=sensor.get("lamps", indicators),
+        model_accel=round(accel, 3) if accel is not None else None,
+        effort=round(max(-1.0, min(1.0, effort)), 4),
+        manual_gas=round(min(1.0, max(0.0, manual)), 3),
+        pedal_block=event.get("pedal_block") if manual else None,
         remaining=event.get("remaining"),
         damage=sensor["damage"],
         objects=event.get("objects", []),
@@ -480,6 +530,7 @@ def timeline(folder):
             ticks.append(_tick(event, offset))
     if not ticks:
         raise ValueError("No timeline")
+    _map_ranges(ticks, notes)
     # A decision may be logged just before an aborted command and have no corresponding tick.
     end = max(ticks[-1]["t"], plans[-1]["t"] if plans else ticks[-1]["t"])
     return dict(

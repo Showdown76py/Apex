@@ -33,6 +33,7 @@ class TouchPad:
         self.sequence = -1
         self.expires = self.blocked = 0
         self.manual = False
+        self.joystick_gas = None
         self.horn = False
         self.direction = 0
         self.gesture = None
@@ -107,6 +108,7 @@ class TouchPad:
 
     def read(self, sup, beam, wheel, pose, sensor):
         touch = self.sample()
+        self.joystick_gas = None
         horn = touch.kind == "horn"
         if horn != self.horn:
             beam.honk(horn)
@@ -138,6 +140,7 @@ class TouchPad:
         # is required to shift, even if the driver keeps pulling the stick.
         sign = self.direction or (-1 if sensor.gear < 0 else 1)
         requested = sign * touch.drive
+        self.joystick_gas = max(0.0, requested)
         drive = self._limit_pedal(requested, pose, sup.tracker, sign)
         sup.status = "Joystick · " + (
             "frein" if requested < 0 else "marche arrière" if sign < 0 else "marche avant"

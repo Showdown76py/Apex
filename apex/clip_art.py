@@ -60,8 +60,18 @@ def wheel(degrees):
     )
 
 
-@lru_cache(48)
-def car(width):
+@lru_cache(4)
+def indicator(right, lit):
+    img = Image.new("RGBA", (144, 104))
+    points = [(4, 52), (66, 3), (66, 30), (140, 30), (140, 74), (66, 74), (66, 101)]
+    if right:
+        points = [(144 - x, y) for x, y in points]
+    ImageDraw.Draw(img).polygon(points, fill="#009963" if lit else "#b1d6c6")
+    return img.resize((36, 26), Image.Resampling.LANCZOS)
+
+
+@lru_cache(192)
+def car(width, lamps=0):
     img = Image.new("RGBA", (120, 244))
     g = ImageDraw.Draw(img)
     g.rounded_rectangle((4, 5, 116, 242), radius=34, fill="#00000032")
@@ -71,6 +81,10 @@ def car(width):
     for x in (13, 86):
         g.rounded_rectangle((x, 33, x + 21, 39), radius=3, fill="#ffffff")
         g.rounded_rectangle((x, 210, x + 21, 220), radius=4, fill="#da4248")
+    for bit, x in ((1, 8), (2, 87)):
+        if lamps & bit:
+            for y in (28, 207):
+                g.rounded_rectangle((x, y, x + 25, y + 16), radius=5, fill="#ffae00")
     g.rounded_rectangle((0, 82, 120, 95), radius=6, fill="#8994a1")
     g.rounded_rectangle((17, 53, 103, 196), radius=32, fill="#1a2734")
     g.polygon([(21, 76), (99, 76), (92, 104), (28, 104)], fill="#43586b")

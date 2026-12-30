@@ -26,6 +26,49 @@ def sensor(t):
     )
 
 
+def test_replay_keeps_a_pedal_press_separate_from_filtered_model_braking():
+    event = dict(
+        sensor=sensor(0) | dict(indicators=3, lamps=1),
+        mode="Autonome",
+        longitudinal=dict(model=-1.75, target=-0.5),
+        pedal_request=0.8,
+        cmd=dict(throttle=0.4),
+    )
+    tick = replays._tick(event, 0)
+    assert tick["gas"] == 0.25
+    assert tick["manual_gas"] == 0.8
+    assert tick["model_accel"] == -1.75 and tick["effort"] == -0.5
+    assert (tick["indicators"], tick["lamps"]) == (3, 1)
+    event.update(pedal_request=0.0, status="Aide au démarrage")
+    assert not replays._tick(event, 0)["manual_gas"]
+    event.update(mode="Reprise manuelle", joystick_gas=0.75)
+    manual = replays._tick(event, 0)
+    assert manual["model_accel"] is None
+    assert manual["effort"] == 0.25 and manual["manual_gas"] == 0.75
+
+
+def test_old_drive_uses_measured_pedals_and_recorded_indicator_switch():
+    event = dict(
+        sensor=sensor(1) | dict(indicators=2),
+        cmd=dict(intervention="Joystick · marche avant", throttle=0.5),
+    )
+    tick = replays._tick(event, 0)
+    assert tick["model_accel"] is None and tick["effort"] == 0.25
+    assert tick["manual_gas"] == 0.5 and tick["lamps"] == 2
+    event.update(cmd=None, wheel=dict(connected=True, throttle=0.66))
+    assert replays._tick(event, 0)["manual_gas"] == 0.66
+
+
+def test_map_range_changes_gradually_in_recording_time_and_resets_at_cuts():
+    ticks = [dict(t=i / 20, speed=v) for i, v in enumerate([0, 30, 30, 0, 0, 30, 30])]
+    replays._map_ranges(ticks, [dict(t=0.25, kind="interruption")])
+    ranges = [s["ahead_m"] for s in ticks]
+    assert ranges[0] == 20.0
+    assert ranges[0] < ranges[1] < ranges[2] < 21.0
+    assert ranges[2] > ranges[3] > ranges[4] > 20.0
+    assert ranges[5:] == [75.0, 75.0]
+
+
 def test_slow_log_can_block_only_the_writer_and_reports_overflow():
     entered, resume = Event(), Event()
     writes = []

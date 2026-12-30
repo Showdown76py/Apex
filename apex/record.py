@@ -319,6 +319,7 @@ class Record:
             else None,
             pedal_block=sup.pedal_block,
             pedal_request=getattr(sup, "pedal_request", 0.0),
+            joystick_gas=getattr(getattr(sup, "touchpad", None), "joystick_gas", None),
             indicator_auto=bool(getattr(sup, "indicators", None) and sup.indicators.auto),
             gpu=self.gpu[-1] if self.gpu else None,
         )
