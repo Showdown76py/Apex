@@ -101,7 +101,7 @@
   "arc_preview": true,
   "entry_preview": "tangent",
   "maneuver_cost": true,
-  "steering_deg_s": 240,
+  "steering_deg_s": 250,
   "realtime": true,
   "realtime_max_age": 0.205
 }

@@ -50,6 +50,22 @@ See the [third-party notices](../THIRD_PARTY_NOTICES.md).
    steering command using wheelbase and speed-dependent steering lock.
    The [physical G29](beam.md) has its own tracking and calibration.
 
+On the virtual rack, a turn can continue well after the model asks to
+straighten. At 250 degrees per second, a 560 degree input takes at least
+2.24 seconds to unwind. For direct steering with route fitting, Apex
+integrates the yaw of a bicycle model as the measured wheel returns to
+centre. It fits the route again from an equivalent arc with that yaw.
+The second fit can ease an existing request towards neutral. It cannot
+initiate a turn or request opposite lock. The replay logs this estimate
+as `visual_mix.unwind_k` in inverse metres.
+
+This is simulator-specific. Openpilot's
+[lag estimator](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/locationd/lagd.py)
+excludes saturated steering from its observations. Its
+[curvature limiter](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/drive_helpers.py)
+constrains lateral jerk and acceleration. Neither predicts the time
+needed to return this simulated rack to centre.
+
 During a confirmed lane change, Apex suspends map centering so it
 doesn't steer back into the original lane. The cockpit holds the request
 through the manoeuvre and Springbok receives a single pulse per request.
@@ -78,6 +94,16 @@ once per prediction with a 300 ms time constant.
 [CurveSpeed](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/curve_speed.py)
 uses predicted speed and yaw rate to ease off before bends. Apex assumes
 zero road bank because the simulated body also rolls on its suspension.
+
+For software-only driving with openpilot cruise, Apex also compares
+the requested and measured steering arcs with the predicted yaw rates.
+For each arc, the squared speed that fits the lateral acceleration budget
+is `a_lat / abs(curvature)`. For future arcs, add `2 * abs(ACCEL_MIN) * d`,
+where `d` is the available braking distance after frame age and actuator
+delay. The tightest constraint feeds a 300 ms acceleration filter.
+`visual_mix.bend_accel` records the resulting ceiling in m/s². It can
+only reduce autonomous acceleration. A stronger brake request still wins.
+The estimate assumes grip and cannot detect that the car left the road.
 
 The [cruise calculation](../apex/longitudinal.py) follows
 [openpilot's planner](https://github.com/commaai/openpilot/blob/8773a6b3f7a92479638e2e97829a10d067f61e27/openpilot/selfdrive/controls/lib/longitudinal_planner.py).

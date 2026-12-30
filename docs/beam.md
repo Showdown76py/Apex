@@ -56,8 +56,8 @@ Use `--web-drive` for a session without G29 access.
 
 [Wheel tracking](../apex/wheel.py) compares simulated and measured
 steering-wheel angles in degrees, positive to the left. The Italy
-profile sets separate 240°/s limits for the simulated steering request
-and the wheel reference. These limits describe requests. Actual rim
+and City profiles limit autonomous steering commands to 250°/s, including
+in the Web cockpit. The G29 reference stays at 240°/s. Actual rim
 speed and torque depend on the hardware.
 
 The [BeamNG bridge](../apex/beam.py) prepares input bindings under

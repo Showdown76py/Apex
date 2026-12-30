@@ -5,7 +5,7 @@ left, and curvature is positive for a left turn.
 """
 
 from itertools import pairwise, tee
-from math import hypot, sqrt
+from math import cos, hypot, log, sin, sqrt
 from typing import TYPE_CHECKING, Iterable
 
 import numpy as np
@@ -86,6 +86,23 @@ def _forward_arc(points, lateral):
 
 def preview_distance(v: float, wheelbase: float) -> float:
     return hypot(wheelbase, PREVIEW_SECONDS * max(0.0, v))
+
+
+def unwind_pose(pose, steering, lock, rate, wheelbase):
+    """Equivalent arc for the yaw left in a rate-limited return to centre."""
+    angle = abs(steering) * lock
+    if not angle or rate <= 0 or pose.speed <= 0:
+        return pose
+    # Integrate v * tan(angle) / wheelbase as the road wheels straighten.
+    # Travel the same yaw at the initial curvature to get the effective lag.
+    yaw = -log(cos(angle)) * pose.speed / (wheelbase * rate * lock)
+    if steering < 0:
+        yaw = -yaw
+    radius = wheelbase / np.tan(steering * lock)
+    c, s = cos(yaw), sin(yaw)
+    offset = np.array([s * radius, (1 - c) * radius, 0.0])
+    rotation = pose.rotation @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+    return Pose(pose.t, pose.world(offset), rotation, pose.speed)
 
 
 def preview_curvature(
@@ -175,6 +192,7 @@ def route_fit(
     left_traffic: bool = False,
     *,
     distance: float | None = None,
+    path_k: float | None = None,
 ) -> tuple[float, float, float] | None:
     """Return map curvature, visual weight and lateral error in metres.
 
@@ -239,9 +257,15 @@ def route_fit(
     reference = 2.0 * sum_y / sum_q
     if preview and visual * (visual - reference) > 0.0 and weight < 1.0:
         support = _bend_support(pose, bends, visual, sqrt(high), wheelbase)
-        # Only give back steering already requested by the model. A tiny
-        # request mustn't switch off a large centering correction.
-        weight += support * min(1.0 - weight, abs(visual / (visual - reference)))
+        release = min(1.0 - weight, abs(visual / (visual - reference)))
+        if space > 0.0 and path_k is not None and path_k * visual > 0.0:
+            # When both predictions leave the lane, centering on the
+            # approach can reverse the requested turn. Compare the smaller
+            # lateral displacement with the room left in the lane.
+            shift = 0.5 * min(abs(visual), abs(path_k)) * sum_q / total
+            agreement = min(1.0, shift / space)
+            release += agreement * (1.0 - weight - release)
+        weight += support * release
     return reference, weight, error
 
 

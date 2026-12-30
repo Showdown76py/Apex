@@ -1,6 +1,7 @@
 """Track a predicted path and convert model actions into simulator commands."""
 
 from dataclasses import dataclass
+from itertools import tee
 from math import atan, radians, sqrt
 
 import numpy as np
@@ -14,7 +15,7 @@ from .junction import (
     turn_reach,
 )
 from .junction import turn_support as turn_support
-from .longitudinal import Cruise, should_stop
+from .longitudinal import ACCEL_MAX, ACCEL_MIN, Cruise, should_stop
 from .spring import LONG_SMOOTH_SECONDS, MODEL_DT, T
 from .trajectory import _FIT as _FIT
 from .trajectory import _X as _X
@@ -24,6 +25,7 @@ from .trajectory import (
     preview_curvature,
     preview_distance,
     route_fit,
+    unwind_pose,
     visual_weight,
 )
 from .types import BODY_HALF_WIDTH, MAX_DRIVE_ACCEL, Pose, Prediction
@@ -313,6 +315,7 @@ class Tracker:
         # A new plan after a gap must start from the wheel actually held,
         # without an unfinished turn or an old pedal request in the filter.
         self._steering_reference = None
+        self.bend_accel = ACCEL_MAX
         self._assisted = False
         self.uphill_error = 0.0
         self.uphill_speed = None
@@ -358,6 +361,7 @@ class Tracker:
         changing_lane=False,
         road=(),
         departure_help=False,
+        measured_rack=None,
     ):
         index, near, local = plan.check(pose, max_age)
         dt = max(0.001, min(dt, 0.1))
@@ -370,9 +374,12 @@ class Tracker:
         self.visual_mix = None
         intervention = None
         if self.model_path:
+            rack = self.steering
+            if self.virtual_rack and measured_rack is not None and np.isfinite(measured_rack):
+                rack = float(np.clip(measured_rack, -1.0, 1.0))
             # A confirmed lane change temporarily has no single lane centre.
             lat = self._model_lateral(
-                pose, local, near, v, lat, () if changing_lane else road, left_traffic
+                pose, local, near, v, lat, () if changing_lane else road, left_traffic, rack
             )
         if self.path_feedback:
             lat, cap, intervention = self._path_feedback(
@@ -401,7 +408,16 @@ class Tracker:
             self.correction += (adjust - self.correction) * dt / (0.16 + dt)
             lat -= self.correction
         grade = float(pose.rotation[2, 0]) if self.grade_compensation else 0.0
-        # In model-path mode, route geometry only affects steering.
+        if self.virtual_rack and self.openpilot_cruise and self.model_path:
+            self.curve_speed = self._curve_speed(plan, pose, lat, rack)
+            # Smooth the constraint, not the driver's pedal or a stronger stop request.
+            demand = ACCEL_MAX
+            if self.curve_speed is not None:
+                demand = np.clip((self.curve_speed - v) * SPEED_FEEDBACK, ACCEL_MIN, ACCEL_MAX)
+            self.bend_accel += (1 - np.exp(-dt / LONG_SMOOTH_SECONDS)) * (
+                demand - self.bend_accel
+            )
+            self.visual_mix["bend_accel"] = float(self.bend_accel)
         cmd = self.spring_control(
             v,
             (lat, lon),
@@ -424,7 +440,27 @@ class Tracker:
             return Command(cmd.steering, cmd.throttle, cmd.brake, cmd.target, intervention)
         return cmd
 
-    def _model_lateral(self, pose, local, near, v, lat, road, left_traffic):
+    def _curve_speed(self, plan, pose, lat, rack):
+        """Speed compatible with the current rack and Springbok's upcoming arcs."""
+        v = max(0.0, pose.speed)
+        lock = self.effective_lock(v)
+        actual = abs(np.tan(rack * lock)) / self.wheelbase
+        requested = min(abs(lat) / max(v, 2.5) ** 2, np.tan(lock) / self.wheelbase)
+        k = max(actual, requested)
+        limit2 = self.lateral_accel / k if k else np.inf
+        if plan.curve_target is not None:
+            # Work backwards from each predicted bend using v² = u² + 2as.
+            # Ignore points already passed and yaw estimates near standstill.
+            yaw = np.abs(plan.details["yaw_rate"])
+            valid = _CURVE_WINDOW & (T > pose.t - plan.t) & (plan.speed >= 2.5) & (yaw > 0)
+            if valid.any():
+                delay = plan.details.get("actuator_delay", 0.0) + LONG_SMOOTH_SECONDS
+                ahead = np.maximum(0, plan.s[valid] - v * (pose.t - plan.t + delay))
+                bend2 = self.lateral_accel * plan.speed[valid] / yaw[valid]
+                limit2 = min(limit2, np.min(bend2 - 2 * ACCEL_MIN * ahead))
+        return float(sqrt(limit2)) if limit2 < self.speed_limit**2 else None
+
+    def _model_lateral(self, pose, local, near, v, lat, road, left_traffic, rack=0.0):
         """Keep both visual readouts in the log, even when tracking the direct action."""
         arc = preview_curvature(local, near, v, self.wheelbase, follow_arcs=True)
         speed2 = max(v, 2.5) ** 2
@@ -440,10 +476,30 @@ class Tracker:
             distance = (
                 preview_distance(v, self.wheelbase) if self.lateral_source == "action" else None
             )
-            fit = route_fit(pose, road, visual, self.wheelbase, left_traffic, distance=distance)
+            unwind = self.virtual_rack and distance is not None and rack != 0
+            if unwind:
+                road, future = tee(road)
+            fit = route_fit(
+                pose, road, visual, self.wheelbase, left_traffic, distance=distance, path_k=arc
+            )
             if fit is not None:
                 reference, weight, error = fit
-                visual = reference + weight * (visual - reference)
+                combined = reference + weight * (visual - reference)
+                if unwind and combined * rack > 0:
+                    projected = unwind_pose(
+                        pose, rack, self.effective_lock(v), self.rate, self.wheelbase
+                    )
+                    exit_fit = route_fit(
+                        projected, future, visual, self.wheelbase, left_traffic,
+                        distance=distance, path_k=arc,
+                    )
+                    if exit_fit is not None:
+                        k, w, _ = exit_fit
+                        # Start releasing the rack, never reverse on a projection alone.
+                        ahead = k + w * (visual - k)
+                        self.visual_mix["unwind_k"] = ahead
+                        combined *= max(0.0, min(1.0, ahead / combined))
+                visual = combined
                 self.visual_mix.update(
                     map_k=reference,
                     visual_weight=weight,
@@ -798,9 +854,9 @@ class Tracker:
         """Smooth the ramp after limiting rack speed.
 
         For a sustained ramp the lag is bounded by rate*tau, even with
-        irregular control intervals. The virtual rack skips the rate limit.
+        irregular control intervals.
         """
-        slew = float("inf") if self.virtual_rack else self.rate * dt
+        slew = self.rate * dt
         start = self._steering_reference if self._steering_reference is not None else self.steering
         self._steering_reference = float(
             np.clip(request, max(-1.0, start - slew), min(1.0, start + slew))
@@ -909,6 +965,9 @@ class Tracker:
             return Command(self.steering, 0.0, hold, 0.0, "Arrêt du modèle")
         # Only reduce the model acceleration when a supervisory ceiling binds.
         bounded = min(accel, (limit - v) * SPEED_FEEDBACK)
+        if not assisted and self.virtual_rack and self.bend_accel < bounded:
+            bounded = self.bend_accel
+            reason = "Courbure prédite par Springbok"
         if bounded == accel:
             reason = "Accélérateur G29" if assisted else ""
         uphill = None if self.drive else self.uphill_pedal(v, bounded, grade, dt, limit)

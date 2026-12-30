@@ -93,7 +93,9 @@ def replay(folder, end, lock=None, *, tracker_overrides=None):
             last_map, last, plan = -np.inf, None, None
             intent = RouteIntent(cfg)
         elif row["event"] == "destination":
-            destination = int(row["value"])
+            # The dashboard also logs failed clicks. They leave the previous route intact.
+            if row.get("answer") in (None, "Destination mise à jour"):
+                destination = int(row["value"])
         elif row["event"] == "plan" and row["accepted"]:
             plan = recorded_plan(row)
             if plan.details.get("pulse") in (3, 4):
@@ -147,6 +149,7 @@ def replay(folder, end, lock=None, *, tracker_overrides=None):
                     previous_junction=previous,
                     left_traffic=left,
                     changing_lane=changing is not None,
+                    measured_rack=sensor.steering_deg / lock,
                 )
             except Rejected:
                 last = None

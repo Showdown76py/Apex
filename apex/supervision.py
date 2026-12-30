@@ -651,7 +651,7 @@ class Supervisor:
             self.pedal_block = "Véhicule possible devant selon la caméra"
         return None
 
-    def _track(self, pose, dt, cap, applied_brake):
+    def _track(self, pose, dt, cap, applied_brake, steering_deg=None):
         start, from_plan = self._pedal_override(pose, cap)
         sections = self.nav.sections() if self.tracker.path_feedback else ()
         cmd = self.tracker.update(
@@ -673,6 +673,7 @@ class Supervisor:
             if sections
             else None,
             changing_lane=bool(self.indicators and self.indicators.change),
+            measured_rack=steering_deg / self.steering_lock if steering_deg is not None else None,
             applied_brake=applied_brake,
         )
 
@@ -805,7 +806,7 @@ class Supervisor:
                 ):
                     self.status = "Initialisation de la vision"
                     return self.tracker.stop(dt, self.status)
-                cmd = self._track(pose, dt, cap, applied_brake)
+                cmd = self._track(pose, dt, cap, applied_brake, steering_deg)
                 command = self.driver_steering(cmd, dt)
                 self.rolling_since = None
                 return command

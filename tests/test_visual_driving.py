@@ -171,6 +171,25 @@ def test_action_map_correction_waits_for_the_bend_to_reach_the_preview(side):
 
 
 @pytest.mark.parametrize("side", [-1, 1])
+def test_confirmed_bend_can_overcome_opposing_lane_centering(side):
+    from apex.trajectory import preview_distance, route_fit
+
+    p = pose(speed=2.0)
+    edges = [road((0, -side * 1.8), length=5), road((5, -side * 1.8), side * math.pi / 2)]
+    action = side * 0.1
+
+    def request(path):
+        k, weight, _ = route_fit(
+            p, edges, action, 2.7, distance=preview_distance(p.speed, 2.7), path_k=path
+        )
+        return side * (k + weight * (action - k))
+
+    assert request(action) > 0
+    assert request(-action) == pytest.approx(request(None))
+    assert request(action) > request(None)
+
+
+@pytest.mark.parametrize("side", [-1, 1])
 def test_bend_relaxes_centering_only_for_a_matching_visual_request(side):
     from apex.trajectory import preview_distance, route_fit
 
@@ -297,13 +316,85 @@ def test_model_path_pedals_ignore_turn_threshold_and_external_vehicle_distance()
     assert run(0.5, 1.0) == run(0.0, None)
 
 
-def test_rack_rate_is_only_bypassed_without_physical_access():
+@pytest.mark.parametrize("side", [-1, 1])
+def test_unwind_releases_map_correction_without_countersteering(side):
+    from apex.control import Tracker
+
+    p = pose(speed=5.0)
+    lane = road((0, side * 2.0), radius=1.75, length=60.0)
+    tracker = Tracker(model_path=True, lateral_source="action", route_fit_enabled=True)
+    tracker.virtual_rack = True
+
+    def request(rack):
+        tracker._model_lateral(p, np.zeros((33, 3)), 0, p.speed, 0, iter([lane]), False, rack)
+        return side * tracker.visual_mix["combined_k"]
+
+    original = request(0)
+    assert 0 <= request(side * 0.6) < original
+    assert request(-side * 0.6) == pytest.approx(original)
+    tracker.virtual_rack = False
+    assert request(side * 0.6) == pytest.approx(original)
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_bend_braking_uses_measured_rack_and_future_yaw(side):
+    from apex.control import Plan, Tracker
+    from apex.spring import T
+    from apex.types import Prediction
+
+    p = pose(speed=12.0)
+    path = np.column_stack((p.speed * T, 0 * T, 0 * T))
+    tracker = Tracker(model_path=True, openpilot_cruise=True)
+    tracker.virtual_rack = True
+
+    def command(rack, yaw):
+        tracker.reset()
+        details = dict(speed=[p.speed] * len(T), yaw_rate=yaw)
+        plan = Plan(p, Prediction(path, action=(0, 1), details=details))
+        for _ in range(25):
+            cmd = tracker.update(p, plan, 0.02, 0.2, measured_rack=rack)
+        return cmd
+
+    assert command(0, T * 0).throttle > 0
+    assert command(side * 0.5, T * 0).brake > 0
+    assert command(0, np.where(T > 1, side * 0.7, 0)).brake > 0
+    assert command(0, np.where(T > 6, side * 0.7, 0)).throttle > 0
+
+
+def test_virtual_rack_requires_no_physical_access():
     from apex.supervision import Supervisor
 
     cfg = dict(tracker=dict(model_path=True), web_drive=True, wheel=dict(enabled=False))
     assert Supervisor(cfg).tracker.virtual_rack
     for field in ("enabled", "required", "allow_ffb"):
         assert not Supervisor(dict(cfg, wheel=cfg["wheel"] | {field: True})).tracker.virtual_rack
+
+
+@pytest.mark.parametrize("lock", [510.0, 560.0])
+@pytest.mark.parametrize("smooth", [0.0, 0.05])
+def test_web_steering_limits_both_directions_in_simulation_time(lock, smooth):
+    from apex.supervision import Supervisor
+
+    sup = Supervisor(
+        dict(
+            tracker=dict(model_path=True, steering_smoothing_s=smooth),
+            web_drive=True,
+            wheel=dict(enabled=False),
+            steering_deg_s=250.0,
+        )
+    )
+    sup.steering_lock = lock
+    sup.driver_inputs(None)
+    tracker = sup.tracker
+    assert tracker.virtual_rack
+    rates = []
+    for request in (1.0, -1.0, 0.0):
+        for dt in [0.005, 0.021, 0.05, 0.012] * 60:
+            previous = tracker.steering
+            tracker.steering = tracker._steering_command(request, dt)
+            rates.append(lock * (tracker.steering - previous) / dt)
+    assert max(rates) == pytest.approx(250.0)
+    assert min(rates) == pytest.approx(-250.0)
 
 
 def test_virtual_rack_can_follow_the_measured_arc_above_comfort_acceleration():

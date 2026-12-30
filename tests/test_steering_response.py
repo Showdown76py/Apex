@@ -108,6 +108,7 @@ def test_offline_analysis_uses_recorded_steering_and_wheelbase(tmp_path, event):
     records = [
         dict(event="config", config=cfg),
         dict(event=event, wheelbase=2.68, steering_lock=560.0),
+        dict(event="destination", value=42, answer="Aucun itinéraire praticable"),
         dict(
             event="plan",
             t=2.0,
